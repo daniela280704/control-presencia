@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Definición de Horarios y Guardias · Control de Presencia</title>
+  <link rel="stylesheet" href="/shared/design-system.css" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">HG</div>
+      <div>
+        <h1 class="brand-title">Administración de Horarios, Turnos y Guardias</h1>
+        <div class="brand-sub">App 3 · Puerto 3003 · Horario corrido, partido, turnos rotatorios, guardias y festivos</div>
+      </div>
+    </div>
+
+    <nav class="app-switcher" aria-label="Aplicaciones del sistema">
+      <a href="http://localhost:3001">1. Fichaje</a>
+      <a href="http://localhost:3002">2. Consulta e Incidencias</a>
+      <a href="http://localhost:3003" class="active">3. Horarios y Guardias</a>
+    </nav>
+
+    <div id="healthPill" class="health-pill">
+      <span class="dot"></span> Conectando...
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="feedbackBanner" class="alert" role="alert"></div>
+
+    <div class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="schedules">Horarios y Reglas</button>
+      <button class="tab-btn" data-tab="assignments">Empleados y Asignaciones</button>
+      <button class="tab-btn" data-tab="guards">Turnos, Guardias y Excepciones</button>
+      <button class="tab-btn" data-tab="holidays">Calendario de Festivos</button>
+    </div>
+
+    <!-- TAB 1: HORARIOS -->
+    <section id="tab-schedules" class="tab-panel active">
+      <div class="grid-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Definir nuevo horario</h2>
+              <p class="card-subtitle">Corrido (1 tramo), Partido (2+ tramos) o Turnos/Guardias (con cruce de medianoche)</p>
+            </div>
+          </div>
+
+          <div class="preset-bar">
+            <span class="muted">Plantillas rápidas:</span>
+            <button type="button" class="btn btn-outline btn-sm" data-preset="CONTINUOUS">Oficina Corrido</button>
+            <button type="button" class="btn btn-outline btn-sm" data-preset="SPLIT">Restaurante Partido</button>
+            <button type="button" class="btn btn-outline btn-sm" data-preset="SHIFT_GUARD">Hospital Turnos/Guardia</button>
+          </div>
+
+          <form id="scheduleForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="schCode">Código</label>
+                <input type="text" id="schCode" placeholder="Ej. HOR-TIENDA-02" required />
+              </div>
+              <div class="field">
+                <label for="schType">Tipo de horario</label>
+                <select id="schType" required>
+                  <option value="CONTINUOUS">CONTINUOUS · Horario corrido (Oficina)</option>
+                  <option value="SPLIT">SPLIT · Horario partido (Tienda/Restaurante)</option>
+                  <option value="SHIFT_GUARD">SHIFT_GUARD · Turnos y guardias (Hospital)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="schName">Nombre descriptivo</label>
+              <input type="text" id="schName" placeholder="Ej. Tienda Centro - Jornada Partida" required />
+            </div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="schCenter">Centro de trabajo</label>
+                <input type="text" id="schCenter" value="OFICINA_CENTRAL" required />
+              </div>
+              <div class="field">
+                <label for="schGrace">Cortesía retraso (min)</label>
+                <input type="number" id="schGrace" min="0" max="120" value="10" required />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="schDesc">Descripción / Reglas</label>
+              <input type="text" id="schDesc" placeholder="Detalle del calendario o cobertura..." />
+            </div>
+
+            <div class="field">
+              <label>Días laborables</label>
+              <div class="days-picker" id="daysPicker">
+                <label><input type="checkbox" value="MONDAY" checked /> Lun</label>
+                <label><input type="checkbox" value="TUESDAY" checked /> Mar</label>
+                <label><input type="checkbox" value="WEDNESDAY" checked /> Mié</label>
+                <label><input type="checkbox" value="THURSDAY" checked /> Jue</label>
+                <label><input type="checkbox" value="FRIDAY" checked /> Vie</label>
+                <label><input type="checkbox" value="SATURDAY" /> Sáb</label>
+                <label><input type="checkbox" value="SUNDAY" /> Dom</label>
+              </div>
+            </div>
+
+            <div class="field">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <label>Tramos horarios / Turnos</label>
+                <button type="button" id="btnAddSlot" class="btn btn-outline btn-sm">+ Añadir tramo</button>
+              </div>
+              <div id="slotsContainer" class="slots-builder"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Guardar horario</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Horarios configurados</h2>
+              <p class="card-subtitle">Cada tipo delega su cómputo a una regla explícita en el dominio</p>
+            </div>
+            <button id="btnReloadSchedules" class="btn btn-outline btn-sm">Actualizar</button>
+          </div>
+          <div id="schedulesList" class="schedule-cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EMPLEADOS Y ASIGNACIONES -->
+    <section id="tab-assignments" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Asignar horario a persona por periodo</h2>
+              <p class="card-subtitle">Define la vigencia [inicio, fin] de un horario sobre un empleado</p>
+            </div>
+          </div>
+          <form id="assignmentForm">
+            <div class="field">
+              <label for="asnEmployee">Empleado</label>
+              <select id="asnEmployee" required></select>
+            </div>
+            <div class="field">
+              <label for="asnSchedule">Horario</label>
+              <select id="asnSchedule" required></select>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="asnStart">Fecha inicio</label>
+                <input type="date" id="asnStart" required />
+              </div>
+              <div class="field">
+                <label for="asnEnd">Fecha fin</label>
+                <input type="date" id="asnEnd" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="asnNotes">Observaciones</label>
+              <input type="text" id="asnNotes" placeholder="Ej. Contrato temporal verano, rotación Q4..." />
+            </div>
+            <button type="submit" class="btn btn-primary">Asignar horario</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Alta de empleado de prueba</h2>
+              <p class="card-subtitle">Usar únicamente identidades ficticias de prueba</p>
+            </div>
+          </div>
+          <form id="employeeForm">
+            <div class="form-grid">
+              <div class="field">
+                <label for="empCode">Código</label>
+                <input type="text" id="empCode" placeholder="Ej. EMP-401" required />
+              </div>
+              <div class="field">
+                <label for="empCenter">Centro de trabajo</label>
+                <select id="empCenter">
+                  <option value="OFICINA_CENTRAL">OFICINA_CENTRAL</option>
+                  <option value="RESTAURANTE_ATLANTICO">RESTAURANTE_ATLANTICO</option>
+                  <option value="HOSPITAL_INSULAR">HOSPITAL_INSULAR</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="empName">Nombre ficticio</label>
+              <input type="text" id="empName" placeholder="Ej. Nora Díaz (Demo)" required />
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="empDept">Departamento</label>
+                <input type="text" id="empDept" placeholder="Ej. Pediatría, Cocina, Finanzas" />
+              </div>
+              <div class="field">
+                <label for="empRole">Rol / Puesto</label>
+                <input type="text" id="empRole" placeholder="Ej. Técnico, Enfermera, Camarero" />
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Registrar empleado</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">Asignaciones activas registradas</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Empleado</th>
+                <th>Horario</th>
+                <th>Desde</th>
+                <th>Hasta</th>
+                <th>Notas</th>
+              </tr>
+            </thead>
+            <tbody id="assignmentsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TURNOS ESPECIALES, GUARDIAS Y EXCEPCIONES -->
+    <section id="tab-guards" class="tab-panel">
+      <div class="grid-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Programar guardia, turno o excepción</h2>
+              <p class="card-subtitle">Asigna guardias 24h, turnos nocturnos, permisos o salientes de guardia</p>
+            </div>
+          </div>
+          <form id="exceptionForm">
+            <div class="field">
+              <label for="excEmployee">Empleado</label>
+              <select id="excEmployee" required></select>
+            </div>
+            <div class="form-grid">
+              <div class="field">
+                <label for="excDate">Fecha</label>
+                <input type="date" id="excDate" required />
+              </div>
+              <div class="field">
+                <label for="excType">Tipo</label>
+                <select id="excType" required>
+                  <option value="GUARD_DUTY">GUARD_DUTY · Guardia (24h / Refuerzo)</option>
+                  <option value="SHIFT_OVERRIDE">SHIFT_OVERRIDE · Turno específico (ej. Noche)</option>
+                  <option value="REST_COMPENSATION">REST_COMPENSATION · Descanso post-guardia</option>
+                  <option value="JUSTIFIED_LEAVE">JUSTIFIED_LEAVE · Permiso / Baja justificada</option>
+                </select>
+              </div>
+            </div>
+
+            <div id="excSlotFields">
+              <div class="field">
+                <label for="excSlotLabel">Etiqueta del turno/guardia</label>
+                <input type="text" id="excSlotLabel" value="Guardia 24h Urgencias" />
+              </div>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="excSlotStart">Inicio</label>
+                  <input type="time" id="excSlotStart" value="08:00" />
+                </div>
+                <div class="field">
+                  <label for="excSlotEnd">Fin</label>
+                  <input type="time" id="excSlotEnd" value="08:00" />
+                </div>
+              </div>
+              <label class="checkbox-inline">
+                <input type="checkbox" id="excCrossesMidnight" checked />
+                <span>Cruza medianoche (+1 día)</span>
+              </label>
+            </div>
+
+            <div class="field" style="margin-top:12px;">
+              <label for="excReason">Motivo / Referencia</label>
+              <input type="text" id="excReason" placeholder="Ej. Guardia presencial de Urgencias" required />
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%;">Registrar guardia / excepción</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Turnos especiales, guardias y excepciones activas</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Empleado</th>
+                  <th>Tipo</th>
+                  <th>Tramo específico</th>
+                  <th>Motivo</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="exceptionsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CALENDARIO DE FESTIVOS -->
+    <section id="tab-holidays" class="tab-panel">
+      <div class="grid-asymmetric">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Añadir festivo al calendario</h2>
+              <p class="card-subtitle">Idea propia: festivos globales o específicos por centro de trabajo</p>
+            </div>
+          </div>
+          <form id="holidayForm">
+            <div class="field">
+              <label for="holDate">Fecha</label>
+              <input type="date" id="holDate" required />
+            </div>
+            <div class="field">
+              <label for="holName">Nombre del festivo</label>
+              <input type="text" id="holName" placeholder="Ej. Día de Canarias" required />
+            </div>
+            <div class="field">
+              <label for="holCenter">Ámbito / Centro</label>
+              <select id="holCenter">
+                <option value="ALL">ALL · Todos los centros</option>
+                <option value="OFICINA_CENTRAL">OFICINA_CENTRAL</option>
+                <option value="RESTAURANTE_ATLANTICO">RESTAURANTE_ATLANTICO</option>
+                <option value="HOSPITAL_INSULAR">HOSPITAL_INSULAR</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;">Añadir festivo</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Calendario de festivos registrados</h2>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  <th>Festivo</th>
+                  <th>Centro / Ámbito</th>
+                  <th>Acción</th>
+                </tr>
+              </thead>
+              <tbody id="holidaysTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
