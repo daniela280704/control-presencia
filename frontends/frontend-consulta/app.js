@@ -398,6 +398,10 @@ async function init() {
     await loadEmployees();
     await loadBoard();
     await loadPeriodReport();
+    const initialTab = new URLSearchParams(window.location.search).get('tab');
+    if (initialTab && ['board', 'period', 'incidents', 'audit'].includes(initialTab)) {
+      switchTab(initialTab);
+    }
   } catch (err) {
     handleError(err);
   }

@@ -181,6 +181,8 @@ function populateSelectors() {
     .join('');
 }
 
+const DAY_ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+
 function renderSchedules(schedules) {
   if (!schedules.length) {
     els.schedulesList.innerHTML = '<p class="muted">No hay horarios definidos.</p>';
@@ -195,7 +197,10 @@ function renderSchedules(schedules) {
 
   els.schedulesList.innerHTML = schedules
     .map((s) => {
-      const daysText = (s.workingDays || []).map((d) => DAY_LABELS[d] || d).join(', ');
+      const sortedDays = [...(s.workingDays || [])].sort(
+        (a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)
+      );
+      const daysText = sortedDays.map((d) => DAY_LABELS[d] || d).join(', ');
       return `
         <article class="schedule-item type-${escapeHtml(s.type)}">
           <div class="schedule-item-top">
