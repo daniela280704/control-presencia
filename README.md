@@ -217,6 +217,26 @@ flowchart TB
     FILE -. implementa .-> POUT
 ```
 
+### 6.1. Aplicación de fundamentos, principios y patrones de Ingeniería del Software II
+
+El diseño refleja explícitamente los conceptos tratados en la asignatura:
+
+| Categoría | Concepto aplicado | Ubicación concreta en el proyecto |
+| --- | --- | --- |
+| **Fundamentos** | Alta cohesión, bajo acoplamiento, modularidad, abstracción y código expresivo | Separación estricta `domain` / `application` / `infrastructure` y 3 apps frontend aisladas |
+| **Principios SOLID** | **SRP** (Responsabilidad única) | Reglas separadas por tipo de horario; `RegisterClockEventService` desacoplado de auditoría y escritura de ficheros |
+| **Principios SOLID** | **OCP** (Abierto/Cerrado) y **Polimorfismo** | `ScheduleEvaluationRule` + `ScheduleRuleRegistry`: añadir un nuevo tipo de horario no modifica `AttendanceCalculator` |
+| **Principios SOLID** | **LSP** (Sustitución de Liskov) | Cualquier implementación de `ScheduleEvaluationRule`, `*Repository`, `ClockEventObserver` o `RegisterClockEventUseCase` es intercambiable |
+| **Principios SOLID** | **ISP** (Segregación de interfaces) | Puertos de entrada y salida específicos por responsabilidad (`port/in`, `port/out`), sin interfaces monolíticas |
+| **Principios SOLID** | **DIP** (Inversión de dependencias) e **Inyección de dependencias** | `application` y `domain` dependen solo de interfaces; el ensamblado ocurre exclusivamente en `PresenceBackendApplication` |
+| **Otros principios** | **Composición sobre Herencia (COI)**, **Inmutabilidad**, **Ley de Demeter**, **Diseño por contrato** (mínima sorpresa y mínimo compromiso) | Entidades inmutables con `record`, colecciones inmutables, contratos explícitos en puertos Java y API HTTP+JSON |
+| **Patrón creacional** | **Factory Method** | `ScheduleRuleRegistry.withDefaultRules()`, `AppConfig.fromEnvironment()` |
+| **Patrón estructural** | **Adapter** | Controladores Javalin (`adapter/in/http`), repositorios SQLite (`adapter/out/persistence/sqlite`) y `HttpPresenceGateway` en frontends |
+| **Patrón estructural** | **Decorator** | `AuditingRegisterClockEventDecorator` envuelve `RegisterClockEventUseCase` añadiendo auditoría sin violar SRP |
+| **Patrón de comportamiento** | **Command** | Objetos de comando inmutables (`RegisterClockCommand`, `SaveScheduleCommand`, `AssignScheduleCommand`, `CreateEmployeeCommand`) |
+| **Patrón de comportamiento** | **Observer** | `ClockEventPublisher` + `ClockEventObserver` + `FileLogClockEventObserver` para notificar fichajes sin acoplamiento |
+| **Programación funcional** | **Streams e Iterator** | Filtros, emparejamientos y agregaciones funcionales con `java.util.stream` en `AttendanceCalculator` y reglas |
+
 ---
 
 ## 7. Modelo de datos y trazabilidad
@@ -508,8 +528,11 @@ Muestra el creador interactivo de horarios con plantillas rápidas para Oficina 
 
 ### 12.1. Pruebas automatizadas (`mvn test`)
 
-La suite de **10 pruebas JUnit 5** valida dominio, persistencia ante reinicio y contrato HTTP completo:
+La suite de **12 pruebas JUnit 5** valida dominio, patrones de diseño, persistencia ante reinicio y contrato HTTP completo:
 
+- **`DesignPatternsUnitTest` (2 tests)**:
+  - Verificación del patrón **Observer** (`ClockEventPublisher` notificando múltiples suscriptores desacoplados).
+  - Verificación del patrón **Decorator** (`AuditingRegisterClockEventDecorator` registrando auditoría al envolver `RegisterClockEventUseCase`).
 - **`ScheduleRulesDomainTest` (6 tests)**:
   - Jornada continua puntual (`COMPLETED`, 420/420 min, 0 incidencias).
   - Jornada continua con retraso + salida anticipada (`INCIDENT`, `LATE_ARRIVAL` + `EARLY_DEPARTURE`).
