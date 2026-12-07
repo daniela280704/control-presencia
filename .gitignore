@@ -1,8 +1,10 @@
 # Maven / Java build artifacts
-target/
-out/
-build/
-bin/
+/target/
+/out/
+/build/
+/bin/
+!**/src/main/**/out/
+!**/src/test/**/out/
 *.class
 *.jar
 *.war
