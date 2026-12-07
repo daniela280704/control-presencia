@@ -58,14 +58,23 @@ public class PresenceBackendApplication {
                 attendanceCalculator
         );
         this.queryAttendanceUseCase = queryAttendanceService;
-        this.registerClockEventUseCase = new RegisterClockEventService(
+
+        // Patrón Observer: desacopla los suscriptores de eventos de fichaje (p. ej. log diario append-only)
+        var clockEventPublisher = new ClockEventPublisher();
+        clockEventPublisher.subscribe(new FileLogClockEventObserver(fileEventStore));
+
+        // Patrón Decorator: añade trazabilidad de auditoría envolviendo el caso de uso principal (SRP)
+        RegisterClockEventUseCase coreRegisterClockUseCase = new RegisterClockEventService(
                 employeeRepository,
                 assignmentRepository,
                 shiftExceptionRepository,
                 clockEventRepository,
-                auditLogRepository,
-                fileEventStore,
+                clockEventPublisher,
                 queryAttendanceService
+        );
+        this.registerClockEventUseCase = new AuditingRegisterClockEventDecorator(
+                coreRegisterClockUseCase,
+                auditLogRepository
         );
         this.manageSchedulesUseCase = new ManageSchedulesService(
                 scheduleRepository,

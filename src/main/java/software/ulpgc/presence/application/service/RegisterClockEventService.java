@@ -22,8 +22,7 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
     private final ScheduleAssignmentRepository assignmentRepository;
     private final ShiftExceptionRepository shiftExceptionRepository;
     private final ClockEventRepository clockEventRepository;
-    private final AuditLogRepository auditLogRepository;
-    private final TrackingEventFileStore fileEventStore;
+    private final ClockEventPublisher eventPublisher;
     private final QueryAttendanceService queryAttendanceService;
 
     public RegisterClockEventService(
@@ -31,16 +30,14 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
             ScheduleAssignmentRepository assignmentRepository,
             ShiftExceptionRepository shiftExceptionRepository,
             ClockEventRepository clockEventRepository,
-            AuditLogRepository auditLogRepository,
-            TrackingEventFileStore fileEventStore,
+            ClockEventPublisher eventPublisher,
             QueryAttendanceService queryAttendanceService
     ) {
         this.employeeRepository = employeeRepository;
         this.assignmentRepository = assignmentRepository;
         this.shiftExceptionRepository = shiftExceptionRepository;
         this.clockEventRepository = clockEventRepository;
-        this.auditLogRepository = auditLogRepository;
-        this.fileEventStore = fileEventStore;
+        this.eventPublisher = eventPublisher;
         this.queryAttendanceService = queryAttendanceService;
     }
 
@@ -83,24 +80,15 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
         );
 
         ClockEvent saved = clockEventRepository.save(event);
-        if (fileEventStore != null) {
-            fileEventStore.append(saved, employee.code());
-        }
-
-        AuditRecorder.record(
-                auditLogRepository,
-                employee.code(),
-                "CLOCK_" + saved.type().name(),
-                "CLOCK_EVENT",
-                saved.id(),
-                "Fichaje " + saved.type() + " de " + employee.fullName()
-                        + " a las " + saved.timestamp() + " desde " + saved.origin()
-        );
 
         // If this OUT closes an overnight IN from the previous day, evaluate the shift start day too
         LocalDate summaryDate = resolveSummaryDate(windowEvents, saved);
         LocalDateTime evalTime = eventTime.plusSeconds(1);
         DailyAttendanceSummary summary = queryAttendanceService.evaluateAndSyncIncidents(employee, summaryDate, evalTime);
+
+        if (eventPublisher != null) {
+            eventPublisher.publish(saved, employee, summary);
+        }
 
         return new ClockEventRegistrationResult(saved, summary);
     }
