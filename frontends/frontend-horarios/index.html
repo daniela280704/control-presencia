@@ -44,8 +44,8 @@
         <div class="card">
           <div class="card-header">
             <div>
-              <h2 class="card-title">Definir nuevo horario</h2>
-              <p class="card-subtitle">Corrido (1 tramo), Partido (2+ tramos) o Turnos/Guardias (con cruce de medianoche)</p>
+              <h2 class="card-title" id="scheduleFormTitle">Definir nuevo horario</h2>
+              <p class="card-subtitle" id="scheduleFormSubtitle">Corrido (1 tramo), Partido (2+ tramos) o Turnos/Guardias (con cruce de medianoche)</p>
             </div>
           </div>
 
@@ -114,7 +114,10 @@
               <div id="slotsContainer" class="slots-builder"></div>
             </div>
 
-            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:8px;">Guardar horario</button>
+            <div class="form-actions">
+              <button type="submit" id="btnSaveSchedule" class="btn btn-primary">Guardar horario</button>
+              <button type="button" id="btnCancelEdit" class="btn btn-outline hidden">Cancelar edición</button>
+            </div>
           </form>
         </div>
 

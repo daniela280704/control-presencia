@@ -16,13 +16,18 @@ const state = {
   employees: [],
   schedules: [],
   employeeMap: new Map(),
-  scheduleMap: new Map()
+  scheduleMap: new Map(),
+  editingScheduleId: null
 };
 
 const els = {
   healthPill: document.getElementById('healthPill'),
   feedbackBanner: document.getElementById('feedbackBanner'),
   scheduleForm: document.getElementById('scheduleForm'),
+  scheduleFormTitle: document.getElementById('scheduleFormTitle'),
+  scheduleFormSubtitle: document.getElementById('scheduleFormSubtitle'),
+  btnSaveSchedule: document.getElementById('btnSaveSchedule'),
+  btnCancelEdit: document.getElementById('btnCancelEdit'),
   schCode: document.getElementById('schCode'),
   schType: document.getElementById('schType'),
   schName: document.getElementById('schName'),
@@ -181,6 +186,81 @@ function populateSelectors() {
     .join('');
 }
 
+function normalizeTimeValue(timeStr) {
+  if (!timeStr) return '08:00';
+  return String(timeStr).slice(0, 5);
+}
+
+function setScheduleFormMode(schedule = null) {
+  if (schedule) {
+    state.editingScheduleId = schedule.id;
+    els.scheduleFormTitle.textContent = `Editar horario · ${schedule.code}`;
+    els.scheduleFormSubtitle.textContent = `Modificando ${schedule.name} (${schedule.id}) vía PUT /api/schedules/${schedule.id}`;
+    els.btnSaveSchedule.textContent = 'Actualizar horario';
+    els.btnCancelEdit.classList.remove('hidden');
+
+    els.schCode.value = schedule.code || '';
+    els.schType.value = schedule.type || 'CONTINUOUS';
+    els.schName.value = schedule.name || '';
+    els.schCenter.value = schedule.workCenter || '';
+    els.schGrace.value = schedule.graceMinutes ?? 10;
+    els.schDesc.value = schedule.description || '';
+
+    const workingDaysSet = new Set(schedule.workingDays || []);
+    els.daysPicker.querySelectorAll('input[type="checkbox"]').forEach((cb) => {
+      cb.checked = workingDaysSet.has(cb.value);
+    });
+
+    els.slotsContainer.innerHTML = '';
+    const slots = schedule.slots && schedule.slots.length ? schedule.slots : [{}];
+    slots.forEach((slot) =>
+      addSlotRow({
+        label: slot.label || 'Tramo',
+        startTime: normalizeTimeValue(slot.startTime),
+        endTime: normalizeTimeValue(slot.endTime),
+        crossesMidnight: Boolean(slot.crossesMidnight)
+      })
+    );
+  } else {
+    state.editingScheduleId = null;
+    els.scheduleFormTitle.textContent = 'Definir nuevo horario';
+    els.scheduleFormSubtitle.textContent = 'Corrido (1 tramo), Partido (2+ tramos) o Turnos/Guardias (con cruce de medianoche)';
+    els.btnSaveSchedule.textContent = 'Guardar horario';
+    els.btnCancelEdit.classList.add('hidden');
+  }
+  renderSchedules(state.schedules);
+}
+
+async function startEditSchedule(scheduleId) {
+  try {
+    const fresh = await gateway.getSchedule(scheduleId);
+    setScheduleFormMode(fresh);
+    els.scheduleForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    showFeedback('info', 'Modo edición activo:', `Editando ${fresh.code} · ${fresh.name}. Guarda los cambios o pulsa Cancelar edición.`);
+  } catch (err) {
+    handleError(err);
+  }
+}
+
+async function deleteScheduleById(scheduleId, scheduleLabel) {
+  const confirmed = window.confirm(
+    `¿Eliminar el horario "${scheduleLabel}"?\n\nEsta acción borrará también las asignaciones vinculadas a este horario y quedará registrada en auditoría.`
+  );
+  if (!confirmed) return;
+
+  try {
+    await gateway.deleteSchedule(scheduleId, 'admin-horarios');
+    if (state.editingScheduleId === scheduleId) {
+      setScheduleFormMode(null);
+      applyPreset('CONTINUOUS');
+    }
+    showFeedback('success', 'Horario eliminado.', `Se eliminó "${scheduleLabel}" (${scheduleId}) mediante DELETE /api/schedules/${scheduleId}.`);
+    await loadAllData();
+  } catch (err) {
+    handleError(err);
+  }
+}
+
 const DAY_ORDER = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 function renderSchedules(schedules) {
@@ -201,8 +281,9 @@ function renderSchedules(schedules) {
         (a, b) => DAY_ORDER.indexOf(a) - DAY_ORDER.indexOf(b)
       );
       const daysText = sortedDays.map((d) => DAY_LABELS[d] || d).join(', ');
+      const isEditing = state.editingScheduleId === s.id;
       return `
-        <article class="schedule-item type-${escapeHtml(s.type)}">
+        <article class="schedule-item type-${escapeHtml(s.type)}${isEditing ? ' editing' : ''}">
           <div class="schedule-item-top">
             <div>
               <strong>${escapeHtml(s.name)}</strong>
@@ -216,10 +297,28 @@ function renderSchedules(schedules) {
             <span><strong>Días:</strong> ${escapeHtml(daysText)}</span>
             <span><strong>Cortesía:</strong> ${s.graceMinutes} min</span>
           </div>
-          <div>${renderSlotChips(s.slots)}</div>
+          <div class="schedule-item-footer">
+            <div>${renderSlotChips(s.slots)}</div>
+            <div class="schedule-item-actions">
+              <button type="button" class="btn btn-outline btn-sm btn-edit-schedule" data-id="${escapeHtml(s.id)}">
+                ${isEditing ? 'Editando...' : 'Editar'}
+              </button>
+              <button type="button" class="btn btn-danger-outline btn-sm btn-delete-schedule" data-id="${escapeHtml(s.id)}" data-label="${escapeHtml(`${s.code} · ${s.name}`)}">
+                Eliminar
+              </button>
+            </div>
+          </div>
         </article>`;
     })
     .join('');
+
+  els.schedulesList.querySelectorAll('.btn-edit-schedule').forEach((btn) => {
+    btn.addEventListener('click', () => startEditSchedule(btn.dataset.id));
+  });
+
+  els.schedulesList.querySelectorAll('.btn-delete-schedule').forEach((btn) => {
+    btn.addEventListener('click', () => deleteScheduleById(btn.dataset.id, btn.dataset.label));
+  });
 }
 
 function renderAssignments(assignments) {
@@ -319,6 +418,11 @@ function initListeners() {
 
   els.btnAddSlot.addEventListener('click', () => addSlotRow());
   els.btnReloadSchedules.addEventListener('click', loadAllData);
+  els.btnCancelEdit.addEventListener('click', () => {
+    setScheduleFormMode(null);
+    applyPreset('CONTINUOUS');
+    showFeedback('info', 'Edición cancelada.', 'El formulario vuelve al modo de creación de nuevo horario.');
+  });
 
   els.excType.addEventListener('change', () => {
     const needsSlot = ['GUARD_DUTY', 'SHIFT_OVERRIDE'].includes(els.excType.value);
@@ -335,19 +439,28 @@ function initListeners() {
       crossesMidnight: row.querySelector('.slot-midnight').checked
     }));
 
+    const payload = {
+      code: els.schCode.value.trim(),
+      name: els.schName.value.trim(),
+      description: els.schDesc.value.trim(),
+      type: els.schType.value,
+      workCenter: els.schCenter.value.trim(),
+      workingDays,
+      slots,
+      graceMinutes: Number(els.schGrace.value),
+      actor: 'admin-horarios'
+    };
+
     try {
-      const saved = await gateway.createSchedule({
-        code: els.schCode.value.trim(),
-        name: els.schName.value.trim(),
-        description: els.schDesc.value.trim(),
-        type: els.schType.value,
-        workCenter: els.schCenter.value.trim(),
-        workingDays,
-        slots,
-        graceMinutes: Number(els.schGrace.value),
-        actor: 'admin-horarios'
-      });
-      showFeedback('success', 'Horario creado correctamente.', `${saved.code} · ${saved.name}`);
+      if (state.editingScheduleId) {
+        const saved = await gateway.updateSchedule(state.editingScheduleId, payload);
+        setScheduleFormMode(null);
+        applyPreset('CONTINUOUS');
+        showFeedback('success', 'Horario actualizado correctamente.', `${saved.code} · ${saved.name}`);
+      } else {
+        const saved = await gateway.createSchedule(payload);
+        showFeedback('success', 'Horario creado correctamente.', `${saved.code} · ${saved.name}`);
+      }
       await loadAllData();
     } catch (err) {
       handleError(err);

@@ -142,6 +142,10 @@ export class HttpPresenceGateway {
     return this.request('/schedules');
   }
 
+  getSchedule(id) {
+    return this.request(`/schedules/${encodeURIComponent(id)}`);
+  }
+
   createSchedule(data) {
     return this.request('/schedules', { method: 'POST', body: data });
   }
