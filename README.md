@@ -1,5 +1,7 @@
 # Control de Presencia
 
+[![CI - Control de Presencia](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml/badge.svg)](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml)
+
 **Proyecto extraordinario — Ingeniería del Software II (EII · ULPGC)**  
 Sistema completo de control de presencia con **backend Java 17 (Arquitectura Hexagonal)**, persistencia trazable en **SQLite + registro append-only diario** y **tres aplicaciones frontend independientes** comunicadas mediante un contrato explícito **HTTP + JSON**.
 
@@ -99,6 +101,10 @@ Todas las rutas y puertos se configuran mediante variables de entorno o propieda
 
 ```text
 control-presencia/
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                      # CI: arquitectura hexagonal, tests Maven, sintaxis y smoke test frontends
+│       └── release.yml                 # CD: publicación automática de GitHub Release en tags v*.*.* (GitFlow)
 ├── pom.xml
 ├── .gitignore
 ├── README.md
@@ -122,8 +128,8 @@ control-presencia/
     │   │   └── exception/              # DomainException, ErrorCode y excepciones específicas
     │   ├── application/
     │   │   ├── port/in/                # RegisterClockEventUseCase, QueryAttendanceUseCase, ManageSchedulesUseCase, ManageEmployeesUseCase, ManageIncidentsUseCase, ManageHolidaysUseCase, QueryAuditLogUseCase
-    │   │   ├── port/out/               # Repositorios y TrackingEventFileStore
-    │   │   └── service/                # Implementaciones de los casos de uso + AuditRecorder
+    │   │   ├── port/out/               # Repositorios, TrackingEventFileStore y ClockEventObserver
+    │   │   └── service/                # Servicios de casos de uso, AuditRecorder, AuditingRegisterClockEventDecorator, ClockEventPublisher, FileLogClockEventObserver
     │   └── infrastructure/
     │       ├── adapter/in/http/        # PresenceHttpServer, Controllers y DTOs JSON
     │       ├── adapter/out/persistence/
@@ -131,6 +137,7 @@ control-presencia/
     │       │   └── file/               # DailyLogFileEventStore (ficheros diarios append-only)
     │       └── config/                 # AppConfig, SampleDataSeeder, PresenceBackendApplication, ApplicationMain
     └── test/java/software/ulpgc/presence/
+        ├── application/DesignPatternsUnitTest.java
         ├── domain/ScheduleRulesDomainTest.java
         └── integration/
             ├── PersistenceRestartIntegrationTest.java
@@ -394,13 +401,14 @@ Todas las peticiones y respuestas usan `Content-Type: application/json; charset=
 | `GET` | `/api/attendance/period` | Resumen por persona y periodo (`?employeeId=&from=&to=`) | `200` |
 | `GET` | `/api/reports/export` | Exportar informe de periodo (`?employeeId=&from=&to=&format=csv\|json`) | `200` |
 | `GET` | `/api/schedules` | Listar horarios definidos | `200` |
+| `GET` | `/api/schedules/{id}` | Obtener detalle de un horario por ID | `200` |
 | `POST` | `/api/schedules` | Crear horario (`CONTINUOUS`, `SPLIT`, `SHIFT_GUARD`) | `201` |
 | `PUT` | `/api/schedules/{id}` | Actualizar horario | `200` |
 | `DELETE` | `/api/schedules/{id}` | Eliminar horario | `204` |
 | `GET` / `POST` | `/api/assignments` | Listar / asignar horario a persona por periodo `[startDate, endDate]` | `200` / `201` |
 | `GET` / `POST` / `DELETE` | `/api/shift-exceptions` | Gestionar guardias 24h, turnos puntuales, permisos y salientes | `200` / `201` / `204` |
 | `GET` / `POST` / `DELETE` | `/api/holidays` | Gestionar calendario de festivos globales o por centro | `200` / `201` / `204` |
-| `GET` | `/api/incidents` | Consultar incidencias filtradas (`?employeeId=&type=&status=`) | `200` |
+| `GET` | `/api/incidents` | Consultar incidencias filtradas (`?employeeId=&from=&to=&type=&status=`) | `200` |
 | `PATCH` | `/api/incidents/{id}/justify` | Justificar incidencia de forma auditable | `200` |
 | `PATCH` | `/api/incidents/{id}/resolve` | Marcar incidencia como resuelta | `200` |
 | `GET` | `/api/audit-logs` | Consultar historial de auditoría (`?limit=60`) | `200` |
@@ -556,6 +564,38 @@ La suite de **12 pruebas JUnit 5** valida dominio, patrones de diseño, persiste
    - Revisar el tablero de presencia diaria y pulsar `Ver periodo` en cualquier persona para inspeccionar el resumen multi-día y descargar el informe CSV.
    - Abrir la pestaña **Incidencias y Justificaciones**, justificar una incidencia abierta y verificar que aparece registrada en **Trazabilidad y Auditoría**.
 5. Detener el backend (`Ctrl+C`), volver a ejecutar `mvn exec:java` y recargar las tres aplicaciones para confirmar la persistencia en SQLite.
+
+### 12.3. Flujo de trabajo GitFlow e Integración Continua (GitHub Actions)
+
+El repositorio utiliza **GitFlow** para organizar el ciclo de vida del código junto con pipelines automatizados en **GitHub Actions**:
+
+- **Ramas permanentes**:
+  - `main`: versión estable y evaluable lista para entrega/producción (etiquetada con `vX.Y.Z`).
+  - `develop`: rama de integración donde convergen las nuevas funcionalidades antes de preparar una release.
+- **Ramas de soporte**:
+  - `feature/<nombre>`: nuevas funcionalidades (nacen de `develop` y se integran en `develop`).
+  - `bugfix/<nombre>`: correcciones sobre `develop`.
+  - `release/<versión>`: estabilización y versionado previo a publicar en `main` + tag `v<versión>` y retro-merge a `develop`.
+  - `hotfix/<versión>`: correcciones urgentes sobre `main` que se propagan también a `develop`.
+
+```bash
+# Ejemplo del ciclo GitFlow en local
+git flow feature start mi-funcionalidad
+# ... commits ...
+git flow feature finish mi-funcionalidad
+
+git flow release start 1.1.0
+# ... ajustes de versión / documentación ...
+git flow release finish 1.1.0
+git push origin main develop --tags
+```
+
+- **Workflows de GitHub Actions** (`.github/workflows/`):
+  - **`ci.yml` (`CI - Control de Presencia`)**: se ejecuta en cada `push` sobre `main`, `develop`, `feature/**`, `bugfix/**`, `release/**`, `hotfix/**` y en cada `pull_request` hacia `main` o `develop`. Valida:
+    1. **Límites de Arquitectura Hexagonal** (sin imports de frameworks en `domain` ni de infraestructura en `application`).
+    2. **Compilación y suite JUnit 5** (`mvn -B clean test` + empaquetado JAR + artefacto `surefire-reports`).
+    3. **Frontends independientes**: verificación de sintaxis JS con Node 22, aislamiento del adaptador `HttpPresenceGateway` (sin llamadas `fetch()` dispersas) y *smoke test* HTTP 200 en los puertos `3001`, `3002` y `3003`.
+  - **`release.yml` (`Release - GitFlow Tag`)**: se dispara automáticamente al publicar un tag `v*.*.*` desde un cierre de `release/*` o `hotfix/*`, verifica el proyecto con `mvn -B clean verify` y crea una **GitHub Release** con el `.jar` compilado y notas generadas automáticamente.
 
 ---
 
