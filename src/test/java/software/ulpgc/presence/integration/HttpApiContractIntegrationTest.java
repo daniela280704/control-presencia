@@ -139,6 +139,15 @@ class HttpApiContractIntegrationTest {
         HttpResponse<String> filteredIncidents = get("/incidents?from=" + today.minusDays(4) + "&to=" + today);
         assertEquals(200, filteredIncidents.statusCode());
         assertTrue(mapper.readTree(filteredIncidents.body()).size() > 0);
+
+        // Resolver incidencia -> PATCH /api/incidents/{id}/resolve
+        HttpResponse<String> resolveRes = patch("/incidents/" + incidentId + "/resolve", """
+                {"note":"Cerrada tras verificación de RRHH","actor":"supervisor-qa"}
+                """);
+        assertEquals(200, resolveRes.statusCode());
+        JsonNode resolved = mapper.readTree(resolveRes.body());
+        assertEquals("RESOLVED", resolved.get("status").asText());
+        assertEquals("Cerrada tras verificación de RRHH", resolved.get("justification").asText());
     }
 
     @Test
