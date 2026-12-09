@@ -20,94 +20,92 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend-and-architecture:
-    name: Backend Java 17, Tests y Arquitectura Hexagonal
+  build-and-test:
+    name: Build & Test Multi-módulo (JDK 17)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: Verify Hexagonal Architecture boundaries
+      - name: Compile and run all JUnit 5 tests
+        run: mvn -B clean verify
+
+      - name: Publish test summary
+        if: always()
         run: |
-          echo "Checking domain layer imports (pure Java + domain only)..."
-          BAD_DOMAIN=$(grep -rn '^import ' src/main/java/software/ulpgc/presence/domain/ \
-            | grep -vE 'import (java\.|software\.ulpgc\.presence\.domain\.)' || true)
-          if [ -n "$BAD_DOMAIN" ]; then
-            echo "::error::Forbidden imports detected in domain layer:"
-            echo "$BAD_DOMAIN"
-            exit 1
-          fi
+          echo "### Resumen de pruebas Maven (JDK 17)" >> "$GITHUB_STEP_SUMMARY"
+          for report in presence-core/target/surefire-reports/*.txt backend/target/surefire-reports/*.txt frontend-common/target/surefire-reports/*.txt frontend-fichaje/target/surefire-reports/*.txt frontend-consulta/target/surefire-reports/*.txt frontend-horarios/target/surefire-reports/*.txt; do
+            if [ -f "$report" ]; then
+              echo "- \`$(basename "$report")\`: $(grep -E 'Tests run:' "$report" | tail -n 1)" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
 
-          echo "Checking application layer imports (no infrastructure imports)..."
-          BAD_APP=$(grep -rn '^import ' src/main/java/software/ulpgc/presence/application/ \
-            | grep -vE 'import (java\.|software\.ulpgc\.presence\.(domain|application)\.)' || true)
-          if [ -n "$BAD_APP" ]; then
-            echo "::error::Forbidden imports detected in application layer:"
-            echo "$BAD_APP"
-            exit 1
-          fi
-          echo "Hexagonal architecture boundaries verified."
-
-      - name: Compile and run JUnit 5 test suite
-        run: mvn -B clean test
-
-      - name: Package application JAR
-        run: mvn -B package -DskipTests
-
-      - name: Upload Surefire test reports
+      - name: Upload Surefire reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: surefire-reports
-          path: target/surefire-reports
+          path: '**/target/surefire-reports/**'
           if-no-files-found: ignore
 
-  frontend-and-smoke:
-    name: Frontends Independientes (Sintaxis, Gateway y Smoke Test)
+  architecture-check:
+    name: Hexagonal Architecture & Repo Hygiene
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Node.js 22
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-
-      - name: Validate JavaScript syntax across all frontends
+      - name: Verify hexagonal dependency boundaries
         run: |
-          for file in $(find frontends -type f \( -name '*.js' -o -name '*.mjs' \)); do
-            echo "Checking $file"
-            node --check "$file"
+          set -euo pipefail
+
+          check_forbidden() {
+            local label="$1"
+            local pattern="$2"
+            local path="$3"
+            if git grep -n -E "$pattern" -- "$path"; then
+              echo "::error::Violación de frontera hexagonal en $label ($path)"
+              exit 1
+            fi
+            echo "OK: $label"
+          }
+
+          check_forbidden "presence-core (dominio 100% Java puro)" \
+            '^import (io\.javalin|com\.fasterxml|java\.sql|org\.sqlite|javax\.swing|java\.awt|java\.net\.http|software\.ulpgc\.presence\.(application|infrastructure|frontend))' \
+            'presence-core/src/main/java/'
+
+          check_forbidden "backend application (sin frameworks, infraestructura ni UI)" \
+            '^import (io\.javalin|com\.fasterxml|java\.sql|org\.sqlite|javax\.swing|java\.awt|software\.ulpgc\.presence\.(infrastructure|frontend))' \
+            'backend/src/main/java/software/ulpgc/presence/application/'
+
+          check_forbidden "backend (sin dependencias visuales ni frontends)" \
+            '^import (javax\.swing|java\.awt|com\.formdev|software\.ulpgc\.presence\.frontend)' \
+            'backend/src/main/java/'
+
+          check_forbidden "frontend-common (sin acceso directo a BD ni backend)" \
+            '^import (java\.sql|org\.sqlite|io\.javalin|software\.ulpgc\.presence\.(application|infrastructure))' \
+            'frontend-common/src/main/java/'
+
+          for app in frontend-fichaje frontend-consulta frontend-horarios; do
+            check_forbidden "$app (sin acceso a BD, HttpClient directo ni backend)" \
+              '^import (java\.sql|org\.sqlite|java\.net\.http|io\.javalin|software\.ulpgc\.presence\.(application|infrastructure))' \
+              "${app}/src/main/java/"
           done
 
-      - name: Verify replaceable HTTP gateway isolation
+      - name: Verify no build artifacts or databases are tracked
         run: |
-          DIRECT_FETCH=$(grep -rn 'fetch(' frontends/ \
-            | grep -v 'frontends/shared/httpPresenceGateway.js' || true)
-          if [ -n "$DIRECT_FETCH" ]; then
-            echo "::error::Direct fetch() calls outside HttpPresenceGateway:"
-            echo "$DIRECT_FETCH"
+          set -euo pipefail
+          BAD_FILES=$(git ls-files | grep -E '(^|/)(\.idea|target|out|build|bin|data)/|\.(class|jar|war|zip|exe|db|sqlite|iml)$' || true)
+          if [ -n "$BAD_FILES" ]; then
+            echo "::error::Se detectaron ficheros binarios, compilados o BD rastreados en Git:"
+            echo "$BAD_FILES"
             exit 1
           fi
-          echo "All frontend HTTP calls go through HttpPresenceGateway."
-
-      - name: Smoke test independent frontend servers (3001, 3002, 3003)
-        run: |
-          node frontends/serve.mjs &
-          SERVER_PID=$!
-          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
-          sleep 2
-
-          for port in 3001 3002 3003; do
-            curl -fsS "http://localhost:${port}/" > /dev/null
-            curl -fsS "http://localhost:${port}/shared/httpPresenceGateway.js" > /dev/null
-            echo "Frontend on port ${port} responded HTTP 200."
-          done
+          echo "OK: Repositorio limpio de binarios y bases de datos"
