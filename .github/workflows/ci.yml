@@ -1,0 +1,113 @@
+name: CI - Control de Presencia
+
+on:
+  push:
+    branches:
+      - main
+      - develop
+      - 'feature/**'
+      - 'bugfix/**'
+      - 'release/**'
+      - 'hotfix/**'
+  pull_request:
+    branches:
+      - main
+      - develop
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-and-architecture:
+    name: Backend Java 17, Tests y Arquitectura Hexagonal
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Verify Hexagonal Architecture boundaries
+        run: |
+          echo "Checking domain layer imports (pure Java + domain only)..."
+          BAD_DOMAIN=$(grep -rn '^import ' src/main/java/software/ulpgc/presence/domain/ \
+            | grep -vE 'import (java\.|software\.ulpgc\.presence\.domain\.)' || true)
+          if [ -n "$BAD_DOMAIN" ]; then
+            echo "::error::Forbidden imports detected in domain layer:"
+            echo "$BAD_DOMAIN"
+            exit 1
+          fi
+
+          echo "Checking application layer imports (no infrastructure imports)..."
+          BAD_APP=$(grep -rn '^import ' src/main/java/software/ulpgc/presence/application/ \
+            | grep -vE 'import (java\.|software\.ulpgc\.presence\.(domain|application)\.)' || true)
+          if [ -n "$BAD_APP" ]; then
+            echo "::error::Forbidden imports detected in application layer:"
+            echo "$BAD_APP"
+            exit 1
+          fi
+          echo "Hexagonal architecture boundaries verified."
+
+      - name: Compile and run JUnit 5 test suite
+        run: mvn -B clean test
+
+      - name: Package application JAR
+        run: mvn -B package -DskipTests
+
+      - name: Upload Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+
+  frontend-and-smoke:
+    name: Frontends Independientes (Sintaxis, Gateway y Smoke Test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate JavaScript syntax across all frontends
+        run: |
+          for file in $(find frontends -type f \( -name '*.js' -o -name '*.mjs' \)); do
+            echo "Checking $file"
+            node --check "$file"
+          done
+
+      - name: Verify replaceable HTTP gateway isolation
+        run: |
+          DIRECT_FETCH=$(grep -rn 'fetch(' frontends/ \
+            | grep -v 'frontends/shared/httpPresenceGateway.js' || true)
+          if [ -n "$DIRECT_FETCH" ]; then
+            echo "::error::Direct fetch() calls outside HttpPresenceGateway:"
+            echo "$DIRECT_FETCH"
+            exit 1
+          fi
+          echo "All frontend HTTP calls go through HttpPresenceGateway."
+
+      - name: Smoke test independent frontend servers (3001, 3002, 3003)
+        run: |
+          node frontends/serve.mjs &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID 2>/dev/null || true" EXIT
+          sleep 2
+
+          for port in 3001 3002 3003; do
+            curl -fsS "http://localhost:${port}/" > /dev/null
+            curl -fsS "http://localhost:${port}/shared/httpPresenceGateway.js" > /dev/null
+            echo "Frontend on port ${port} responded HTTP 200."
+          done
