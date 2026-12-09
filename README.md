@@ -81,7 +81,7 @@ node frontends/serve.mjs horarios 3003
 | --- | --- | --- |
 | **App 1 · Registro de Asistencia** | `http://localhost:3001` | Kiosko/terminal para fichar entrada/salida, ver estado actual, simular fecha/hora y probar errores de contrato |
 | **App 2 · Consulta e Incidencias** | `http://localhost:3002` | Tablero de presencia diaria, resumen por persona y periodo, justificación de incidencias, exportación CSV/JSON y auditoría |
-| **App 3 · Definición de Horarios** | `http://localhost:3003` | Creación de horarios (corrido, partido, turnos/guardias), asignaciones por periodo, guardias/excepciones y calendario de festivos |
+| **App 3 · Definición de Horarios** | `http://localhost:3003` | Creación, edición (`PUT`) y eliminación (`DELETE`) de horarios (corrido, partido, turnos/guardias), asignaciones por periodo, guardias/excepciones y calendario de festivos |
 
 ### 3.4. Configuración parametrizable (sin rutas absolutas)
 
@@ -536,7 +536,7 @@ Muestra el creador interactivo de horarios con plantillas rápidas para Oficina 
 
 ### 12.1. Pruebas automatizadas (`mvn test`)
 
-La suite de **12 pruebas JUnit 5** valida dominio, patrones de diseño, persistencia ante reinicio y contrato HTTP completo:
+La suite de **13 pruebas JUnit 5** valida dominio, patrones de diseño, persistencia ante reinicio y contrato HTTP completo:
 
 - **`DesignPatternsUnitTest` (2 tests)**:
   - Verificación del patrón **Observer** (`ClockEventPublisher` notificando múltiples suscriptores desacoplados).
@@ -550,8 +550,8 @@ La suite de **12 pruebas JUnit 5** valida dominio, patrones de diseño, persiste
   - Rechazo de invariante al crear un horario partido con tramos solapados (`InvalidDataException`).
 - **`PersistenceRestartIntegrationTest` (1 test)**:
   - Arranca el backend, crea empleado, horario, asignación y fichajes con retraso; **detiene completamente el backend**, arranca una nueva instancia sobre la misma base de datos SQLite y verifica que todos los horarios, fichajes, incidencias, auditoría y el fichero diario `events/2026/20261116.log` persisten intactos.
-- **`HttpApiContractIntegrationTest` (3 tests)**:
-  - Arranca el servidor HTTP real en puerto efímero y verifica `/api/health`, los 3 horarios cargados, los 6 escenarios de error (`404 EMPLOYEE_NOT_FOUND`, `422 SCHEDULE_NOT_ASSIGNED`, `422 DATE_OUT_OF_PERIOD`, `409 INCOHERENT_CLOCK_EVENT`, `409 DUPLICATE_CLOCK_EVENT`, `400 INVALID_DATA`), el flujo `PATCH /api/incidents/{id}/justify` y la descarga `GET /api/reports/export?format=csv`.
+- **`HttpApiContractIntegrationTest` (4 tests)**:
+  - Arranca el servidor HTTP real en puerto efímero y verifica `/api/health`, los 3 horarios cargados, los 6 escenarios de error (`404 EMPLOYEE_NOT_FOUND`, `422 SCHEDULE_NOT_ASSIGNED`, `422 DATE_OUT_OF_PERIOD`, `409 INCOHERENT_CLOCK_EVENT`, `409 DUPLICATE_CLOCK_EVENT`, `400 INVALID_DATA`), el flujo `PATCH /api/incidents/{id}/justify` con filtro `from`/`to`, la descarga `GET /api/reports/export?format=csv` y el ciclo CRUD completo de horarios (`POST`, `GET /api/schedules/{id}`, `PUT`, `DELETE`).
 
 ### 12.2. Comprobación manual reproducible
 
