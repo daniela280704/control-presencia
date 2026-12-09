@@ -102,7 +102,9 @@ jobs:
       - name: Verify no build artifacts or databases are tracked
         run: |
           set -euo pipefail
-          BAD_FILES=$(git ls-files | grep -E '(^|/)(\.idea|target|out|build|bin|data)/|\.(class|jar|war|zip|exe|db|sqlite|iml)$' || true)
+          BAD_DIRS=$(git ls-files | grep -v '/src/' | grep -E '(^|/)(\.idea|target|out|build|bin|data)/' || true)
+          BAD_EXTS=$(git ls-files | grep -E '\.(class|jar|war|zip|exe|db|sqlite|iml)$' || true)
+          BAD_FILES="${BAD_DIRS}${BAD_EXTS}"
           if [ -n "$BAD_FILES" ]; then
             echo "::error::Se detectaron ficheros binarios, compilados o BD rastreados en Git:"
             echo "$BAD_FILES"

@@ -6,7 +6,7 @@
 
     <groupId>software.ulpgc</groupId>
     <artifactId>control-presencia</artifactId>
-    <version>2.0.0</version>
+    <version>2.0.1</version>
     <packaging>pom</packaging>
 
     <name>Control de Presencia - Sistema Multi-módulo</name>
