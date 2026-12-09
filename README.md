@@ -199,7 +199,9 @@ flowchart TB
 
     subgraph App["Capa de Aplicación (application)"]
         PIN["Puertos de Entrada (port.in)<br/>RegisterClockEventUseCase · QueryAttendanceUseCase<br/>ManageSchedulesUseCase · ManageIncidentsUseCase<br/>ManageEmployeesUseCase · ManageHolidaysUseCase · QueryAuditLogUseCase"]
-        SVC["Servicios de Casos de Uso (service)<br/>RegisterClockEventService · QueryAttendanceService<br/>ManageSchedulesService · ManageIncidentsService ..."]
+        DEC["Decorator de Auditoría (service)<br/>AuditingRegisterClockEventDecorator"]
+        SVC["Servicios de Casos de Uso (service)<br/>RegisterClockEventService · QueryAttendanceService<br/>ManageSchedulesService · ManageIncidentsService · AuditRecorder"]
+        OBS["Patrón Observer (port.out / service)<br/>ClockEventPublisher → ClockEventObserver<br/>FileLogClockEventObserver"]
         POUT["Puertos de Salida (port.out)<br/>EmployeeRepository · ScheduleRepository · ClockEventRepository<br/>IncidentRepository · HolidayRepository · AuditLogRepository<br/>TrackingEventFileStore"]
     end
 
@@ -215,7 +217,12 @@ flowchart TB
     end
 
     HTTP --> PIN
+    PIN -. decorado por .-> DEC
+    DEC --> SVC
     PIN -. implementados por .-> SVC
+    SVC --> OBS
+    OBS --> POUT
+    DEC --> POUT
     SVC --> CALC
     CALC --> RULES
     CALC --> MODEL

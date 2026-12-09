@@ -21,7 +21,8 @@ const state = {
   employees: [],
   employeeMap: new Map(),
   boardData: [],
-  justifyingIncidentId: null
+  activeIncidentId: null,
+  activeIncidentAction: 'justify'
 };
 
 const els = {
@@ -41,6 +42,8 @@ const els = {
   periodKpis: document.getElementById('periodKpis'),
   periodTableBody: document.getElementById('periodTableBody'),
   incFilterEmployee: document.getElementById('incFilterEmployee'),
+  incFilterFrom: document.getElementById('incFilterFrom'),
+  incFilterTo: document.getElementById('incFilterTo'),
   incFilterType: document.getElementById('incFilterType'),
   incFilterStatus: document.getElementById('incFilterStatus'),
   btnRefreshIncidents: document.getElementById('btnRefreshIncidents'),
@@ -48,8 +51,10 @@ const els = {
   btnRefreshAudit: document.getElementById('btnRefreshAudit'),
   auditTableBody: document.getElementById('auditTableBody'),
   justifyModal: document.getElementById('justifyModal'),
+  justifyModalTitle: document.getElementById('justifyModalTitle'),
   justifyModalDesc: document.getElementById('justifyModalDesc'),
   justifyActor: document.getElementById('justifyActor'),
+  justifyReasonLabel: document.getElementById('justifyReasonLabel'),
   justifyReason: document.getElementById('justifyReason'),
   btnCancelJustify: document.getElementById('btnCancelJustify'),
   btnConfirmJustify: document.getElementById('btnConfirmJustify')
@@ -256,10 +261,33 @@ async function loadPeriodReport() {
   }
 }
 
+function openIncidentModal(action, incidentId, description) {
+  state.activeIncidentId = incidentId;
+  state.activeIncidentAction = action;
+  els.justifyModalDesc.textContent = `${incidentId} · ${description}`;
+  els.justifyReason.value = '';
+
+  if (action === 'resolve') {
+    els.justifyModalTitle.textContent = 'Resolver incidencia';
+    els.justifyReasonLabel.textContent = 'Nota de resolución (opcional)';
+    els.justifyReason.placeholder = 'Ej. Verificado con supervisor, cierre operativo confirmado...';
+    els.btnConfirmJustify.textContent = 'Marcar como resuelta';
+  } else {
+    els.justifyModalTitle.textContent = 'Justificar incidencia';
+    els.justifyReasonLabel.textContent = 'Motivo de la justificación';
+    els.justifyReason.placeholder = 'Ej. Justificante médico aportado, incidencia de transporte autorizada...';
+    els.btnConfirmJustify.textContent = 'Guardar justificación';
+  }
+
+  els.justifyModal.classList.add('open');
+}
+
 async function loadIncidents() {
   try {
     const list = await gateway.listIncidents({
       employeeId: els.incFilterEmployee.value || undefined,
+      from: els.incFilterFrom.value || undefined,
+      to: els.incFilterTo.value || undefined,
       type: els.incFilterType.value || undefined,
       status: els.incFilterStatus.value || undefined
     });
@@ -277,10 +305,18 @@ async function loadIncidents() {
           ? `<strong>${escapeHtml(inc.justification)}</strong><br><span class="muted">Por ${escapeHtml(inc.justifiedBy)}</span>`
           : '<span class="muted">Sin justificar</span>';
 
-        const actionBtn =
-          inc.status === 'OPEN'
-            ? `<button class="btn btn-primary btn-sm btn-open-justify" data-id="${escapeHtml(inc.id)}" data-desc="${escapeHtml(inc.description)}">Justificar</button>`
-            : '<span class="muted">Cerrada</span>';
+        let actionBtns;
+        if (inc.status === 'OPEN') {
+          actionBtns = `
+            <div class="btn-row" style="gap:6px;">
+              <button class="btn btn-primary btn-sm btn-open-justify" data-id="${escapeHtml(inc.id)}" data-desc="${escapeHtml(inc.description)}">Justificar</button>
+              <button class="btn btn-outline btn-sm btn-open-resolve" data-id="${escapeHtml(inc.id)}" data-desc="${escapeHtml(inc.description)}">Resolver</button>
+            </div>`;
+        } else if (inc.status === 'JUSTIFIED') {
+          actionBtns = `<button class="btn btn-outline btn-sm btn-open-resolve" data-id="${escapeHtml(inc.id)}" data-desc="${escapeHtml(inc.description)}">Resolver</button>`;
+        } else {
+          actionBtns = '<span class="muted">Resuelta</span>';
+        }
 
         return `
           <tr>
@@ -292,18 +328,17 @@ async function loadIncidents() {
             <td>${escapeHtml(inc.description)}</td>
             <td>${formatDeviation(inc.deviationMinutes)}</td>
             <td>${justInfo}</td>
-            <td>${actionBtn}</td>
+            <td>${actionBtns}</td>
           </tr>`;
       })
       .join('');
 
     document.querySelectorAll('.btn-open-justify').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.justifyingIncidentId = btn.dataset.id;
-        els.justifyModalDesc.textContent = `${btn.dataset.id} · ${btn.dataset.desc}`;
-        els.justifyReason.value = '';
-        els.justifyModal.classList.add('open');
-      });
+      btn.addEventListener('click', () => openIncidentModal('justify', btn.dataset.id, btn.dataset.desc));
+    });
+
+    document.querySelectorAll('.btn-open-resolve').forEach((btn) => {
+      btn.addEventListener('click', () => openIncidentModal('resolve', btn.dataset.id, btn.dataset.desc));
     });
   } catch (err) {
     handleError(err);
@@ -371,14 +406,20 @@ function initListeners() {
   });
 
   els.btnConfirmJustify.addEventListener('click', async () => {
-    if (!state.justifyingIncidentId) return;
+    if (!state.activeIncidentId) return;
+    const actor = els.justifyActor.value.trim() || 'Coordinación RRHH';
+    const text = els.justifyReason.value.trim();
+
     try {
-      await gateway.justifyIncident(state.justifyingIncidentId, {
-        justification: els.justifyReason.value.trim(),
-        actor: els.justifyActor.value.trim() || 'Coordinación RRHH'
-      });
-      els.justifyModal.classList.remove('open');
-      showFeedback('success', 'Incidencia justificada.', `Registro actualizado y trazado en auditoría (${state.justifyingIncidentId}).`);
+      if (state.activeIncidentAction === 'resolve') {
+        await gateway.resolveIncident(state.activeIncidentId, { note: text, actor });
+        els.justifyModal.classList.remove('open');
+        showFeedback('success', 'Incidencia resuelta.', `Incidencia marcada como RESOLVED y trazada en auditoría (${state.activeIncidentId}).`);
+      } else {
+        await gateway.justifyIncident(state.activeIncidentId, { justification: text, actor });
+        els.justifyModal.classList.remove('open');
+        showFeedback('success', 'Incidencia justificada.', `Registro actualizado y trazado en auditoría (${state.activeIncidentId}).`);
+      }
       await loadIncidents();
       await loadBoard();
     } catch (err) {

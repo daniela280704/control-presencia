@@ -154,6 +154,14 @@
             </select>
           </div>
           <div class="field" style="margin:0;">
+            <label for="incFilterFrom">Desde</label>
+            <input type="date" id="incFilterFrom" />
+          </div>
+          <div class="field" style="margin:0;">
+            <label for="incFilterTo">Hasta</label>
+            <input type="date" id="incFilterTo" />
+          </div>
+          <div class="field" style="margin:0;">
             <label for="incFilterType">Tipo de incidencia</label>
             <select id="incFilterType">
               <option value="">Todos los tipos</option>
@@ -226,17 +234,17 @@
     </section>
   </main>
 
-  <!-- Modal de Justificación de Incidencia -->
+  <!-- Modal de Justificación / Resolución de Incidencia -->
   <div id="justifyModal" class="modal-backdrop">
     <div class="modal">
-      <h3 style="margin-top: 0;">Justificar incidencia</h3>
+      <h3 id="justifyModalTitle" style="margin-top: 0;">Justificar incidencia</h3>
       <p id="justifyModalDesc" class="muted"></p>
       <div class="field">
         <label for="justifyActor">Responsable / Supervisor</label>
         <input type="text" id="justifyActor" value="Coordinación RRHH" />
       </div>
       <div class="field">
-        <label for="justifyReason">Motivo de la justificación</label>
+        <label id="justifyReasonLabel" for="justifyReason">Motivo de la justificación</label>
         <textarea id="justifyReason" rows="3" placeholder="Ej. Justificante médico aportado, incidencia de transporte autorizada..."></textarea>
       </div>
       <div class="btn-row" style="justify-content: flex-end; margin-top: 14px;">
