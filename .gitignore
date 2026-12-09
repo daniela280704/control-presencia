@@ -1,5 +1,5 @@
-# Maven / Java build artifacts
-/target/
+# Maven / Java build artifacts (root and all submodules)
+**/target/
 /out/
 /build/
 /bin/
