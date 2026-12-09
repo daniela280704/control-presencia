@@ -16,14 +16,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 17
+      - name: Set up JDK 17 (Temurin)
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: Build, test and package JAR
+      - name: Build, test and package all modules
         run: mvn -B clean verify
 
       - name: Create GitHub Release
@@ -31,7 +31,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          JAR_FILE=$(ls target/control-presencia-*.jar | head -n 1)
-          gh release create "$TAG" "$JAR_FILE" \
+          gh release create "$TAG" \
+            presence-core/target/presence-core-*.jar \
+            backend/target/backend-*.jar \
+            frontend-common/target/frontend-common-*.jar \
+            frontend-fichaje/target/frontend-fichaje-*.jar \
+            frontend-consulta/target/frontend-consulta-*.jar \
+            frontend-horarios/target/frontend-horarios-*.jar \
             --title "Control de Presencia ${TAG}" \
             --generate-notes
