@@ -14,6 +14,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.List;
 
@@ -69,8 +70,8 @@ public class HorariosFrame extends JFrame {
     private final JPanel assignmentsCardPanel = new JPanel(assignmentsCards);
     private final JComboBox<EmployeeItem> asnEmployeeCombo = new JComboBox<>();
     private final JComboBox<ScheduleItem> asnScheduleCombo = new JComboBox<>();
-    private final JTextField asnStartField = new JTextField(LocalDate.now().toString());
-    private final JTextField asnEndField = new JTextField(LocalDate.now().plusDays(180).toString());
+    private final DatePickerField asnStartPicker = new DatePickerField(LocalDate.now(), false, UiTheme.ACCENT_HORARIOS);
+    private final DatePickerField asnEndPicker = new DatePickerField(LocalDate.now().plusDays(180), false, UiTheme.ACCENT_HORARIOS);
     private final JTextField asnNotesField = new JTextField();
     private final JTextField empCodeField = new JTextField();
     private final JTextField empNameField = new JTextField();
@@ -86,11 +87,11 @@ public class HorariosFrame extends JFrame {
     private final CardLayout exceptionsCards = new CardLayout();
     private final JPanel exceptionsCardPanel = new JPanel(exceptionsCards);
     private final JComboBox<EmployeeItem> excEmployeeCombo = new JComboBox<>();
-    private final JTextField excDateField = new JTextField(LocalDate.now().toString());
+    private final DatePickerField excDatePicker = new DatePickerField(LocalDate.now(), false, UiTheme.ACCENT_HORARIOS);
     private final JComboBox<ShiftExceptionType> excTypeCombo = new JComboBox<>(ShiftExceptionType.values());
     private final JTextField excSlotLabelField = new JTextField("Guardia 24h Urgencias");
-    private final JTextField excSlotStartField = new JTextField("08:00");
-    private final JTextField excSlotEndField = new JTextField("08:00");
+    private final TimePickerField excSlotStartPicker = new TimePickerField(LocalTime.of(8, 0), false);
+    private final TimePickerField excSlotEndPicker = new TimePickerField(LocalTime.of(8, 0), false);
     private final JCheckBox excMidnightCheck = new JCheckBox("Cruza medianoche (+1 día)", true);
     private final JTextField excReasonField = new JTextField();
     private final DefaultTableModel exceptionsModel = readOnlyModel(
@@ -100,7 +101,7 @@ public class HorariosFrame extends JFrame {
     // Tab 4: Festivos (vistas separadas)
     private final CardLayout holidaysCards = new CardLayout();
     private final JPanel holidaysCardPanel = new JPanel(holidaysCards);
-    private final JTextField holDateField = new JTextField(LocalDate.now().plusDays(14).toString());
+    private final DatePickerField holDatePicker = new DatePickerField(LocalDate.now().plusDays(14), false, UiTheme.ACCENT_HORARIOS);
     private final JTextField holNameField = new JTextField();
     private final JComboBox<String> holCenterCombo = new JComboBox<>(
             new String[]{"ALL", "OFICINA_CENTRAL", "RESTAURANTE_ATLANTICO", "HOSPITAL_INSULAR"});
@@ -120,6 +121,39 @@ public class HorariosFrame extends JFrame {
                 UiTheme.ACCENT_HORARIOS,
                 this::refreshAllAsync
         );
+
+        schTypeCombo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof ScheduleType st) {
+                    setText(UiFormatters.scheduleTypeLabel(st));
+                }
+                return this;
+            }
+        });
+        excTypeCombo.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value instanceof ShiftExceptionType et) {
+                    setText(UiFormatters.exceptionTypeLabel(et));
+                }
+                return this;
+            }
+        });
+        DefaultListCellRenderer centerRenderer = new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
+                if (value != null) {
+                    setText(UiFormatters.workCenterLabel(value.toString()));
+                }
+                return this;
+            }
+        };
+        empCenterCombo.setRenderer(centerRenderer);
+        holCenterCombo.setRenderer(centerRenderer);
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         UiTheme.applyResponsiveWindowBounds(this, 1180, 780, 640, 600);
@@ -297,8 +331,10 @@ public class HorariosFrame extends JFrame {
         slotHeader.add(UiTheme.fieldLabel("Tramos horarios / Turnos (doble clic para editar)"), BorderLayout.WEST);
         slotHeader.add(slotButtons, BorderLayout.EAST);
 
-        slotsTable.setRowHeight(28);
+        slotsTable.setRowHeight(30);
         slotsTable.setFont(UiTheme.FONT_BODY);
+        slotsTable.getColumnModel().getColumn(1).setCellEditor(new TimeCellEditor());
+        slotsTable.getColumnModel().getColumn(2).setCellEditor(new TimeCellEditor());
         JScrollPane slotsScroll = new JScrollPane(slotsTable);
         slotsScroll.setPreferredSize(new Dimension(520, 150));
         slotsBox.add(slotHeader, BorderLayout.NORTH);
@@ -392,8 +428,8 @@ public class HorariosFrame extends JFrame {
         addField(grid, g, 0, 0, "Empleado", asnEmployeeCombo);
         addField(grid, g, 0, 2, "Horario", asnScheduleCombo);
         g.gridwidth = 1;
-        addField(grid, g, 0, 4, "Fecha inicio (YYYY-MM-DD)", asnStartField);
-        addField(grid, g, 1, 4, "Fecha fin (YYYY-MM-DD)", asnEndField);
+        addField(grid, g, 0, 4, "Fecha inicio", asnStartPicker);
+        addField(grid, g, 1, 4, "Fecha fin", asnEndPicker);
         g.gridwidth = 2;
         addField(grid, g, 0, 6, "Observaciones", asnNotesField);
 
@@ -518,13 +554,13 @@ public class HorariosFrame extends JFrame {
         g.gridwidth = 2;
         addField(grid, g, 0, 0, "Empleado", excEmployeeCombo);
         g.gridwidth = 1;
-        addField(grid, g, 0, 2, "Fecha (YYYY-MM-DD)", excDateField);
+        addField(grid, g, 0, 2, "Fecha", excDatePicker);
         addField(grid, g, 1, 2, "Tipo", excTypeCombo);
         g.gridwidth = 2;
         addField(grid, g, 0, 4, "Etiqueta del tramo", excSlotLabelField);
         g.gridwidth = 1;
-        addField(grid, g, 0, 6, "Inicio (HH:mm)", excSlotStartField);
-        addField(grid, g, 1, 6, "Fin (HH:mm)", excSlotEndField);
+        addField(grid, g, 0, 6, "Hora inicio", excSlotStartPicker);
+        addField(grid, g, 1, 6, "Hora fin", excSlotEndPicker);
         g.gridwidth = 2;
         excMidnightCheck.setOpaque(false);
         g.gridx = 0;
@@ -536,8 +572,8 @@ public class HorariosFrame extends JFrame {
             ShiftExceptionType t = (ShiftExceptionType) excTypeCombo.getSelectedItem();
             boolean needsSlot = t == ShiftExceptionType.GUARD_DUTY || t == ShiftExceptionType.SHIFT_OVERRIDE;
             excSlotLabelField.setEnabled(needsSlot);
-            excSlotStartField.setEnabled(needsSlot);
-            excSlotEndField.setEnabled(needsSlot);
+            excSlotStartPicker.setEnabled(needsSlot);
+            excSlotEndPicker.setEnabled(needsSlot);
             excMidnightCheck.setEnabled(needsSlot);
         });
 
@@ -615,7 +651,7 @@ public class HorariosFrame extends JFrame {
         g.fill = GridBagConstraints.HORIZONTAL;
         g.insets = new Insets(6, 4, 6, 4);
         g.weightx = 1.0;
-        addField(grid, g, 0, 0, "Fecha (YYYY-MM-DD)", holDateField);
+        addField(grid, g, 0, 0, "Fecha", holDatePicker);
         addField(grid, g, 0, 2, "Nombre del festivo", holNameField);
         addField(grid, g, 0, 4, "Ámbito / Centro", holCenterCombo);
 
@@ -849,8 +885,8 @@ public class HorariosFrame extends JFrame {
         AssignSchedulePayload payload = new AssignSchedulePayload(
                 emp.employee().id(),
                 sch.schedule().id(),
-                asnStartField.getText().trim(),
-                asnEndField.getText().trim(),
+                asnStartPicker.getIsoString(),
+                asnEndPicker.getIsoString(),
                 asnNotesField.getText().trim(),
                 "admin-horarios"
         );
@@ -897,14 +933,14 @@ public class HorariosFrame extends JFrame {
         TimeSlotPayload slot = needsSlot
                 ? new TimeSlotPayload(
                 excSlotLabelField.getText().trim(),
-                excSlotStartField.getText().trim(),
-                excSlotEndField.getText().trim(),
+                excSlotStartPicker.getFormatted(),
+                excSlotEndPicker.getFormatted(),
                 excMidnightCheck.isSelected())
                 : null;
 
         ShiftExceptionPayload payload = new ShiftExceptionPayload(
                 emp.employee().id(),
-                excDateField.getText().trim(),
+                excDatePicker.getIsoString(),
                 type.name(),
                 slot,
                 excReasonField.getText().trim(),
@@ -939,7 +975,7 @@ public class HorariosFrame extends JFrame {
 
     private void submitHoliday() {
         CreateHolidayPayload payload = new CreateHolidayPayload(
-                holDateField.getText().trim(),
+                holDatePicker.getIsoString(),
                 holNameField.getText().trim(),
                 String.valueOf(holCenterCombo.getSelectedItem()),
                 "admin-horarios"
@@ -1022,7 +1058,7 @@ public class HorariosFrame extends JFrame {
                     s.code(),
                     s.name(),
                     UiFormatters.scheduleTypeLabel(s.type()),
-                    s.workCenter(),
+                    UiFormatters.workCenterLabel(s.workCenter()),
                     UiFormatters.formatDays(s.workingDays()),
                     s.graceMinutes() + " min",
                     UiFormatters.formatSlots(s.slots())
@@ -1058,7 +1094,7 @@ public class HorariosFrame extends JFrame {
 
         holidaysModel.setRowCount(0);
         for (Holiday h : holidays) {
-            holidaysModel.addRow(new Object[]{h.date().toString(), h.name(), h.workCenter()});
+            holidaysModel.addRow(new Object[]{h.date().toString(), h.name(), UiFormatters.workCenterLabel(h.workCenter())});
         }
     }
 
