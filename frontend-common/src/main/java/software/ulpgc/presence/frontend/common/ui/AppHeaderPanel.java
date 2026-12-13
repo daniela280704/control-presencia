@@ -39,17 +39,11 @@ public class AppHeaderPanel extends JPanel {
         titles.add(titleLbl);
         titles.add(subLbl);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 4));
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         right.setOpaque(false);
 
         setHealthPending();
         right.add(healthPill);
-
-        if (onRefresh != null) {
-            JButton refreshBtn = UiTheme.outlineButton("Actualizar");
-            refreshBtn.addActionListener(e -> onRefresh.run());
-            right.add(refreshBtn);
-        }
 
         add(markWrap, BorderLayout.WEST);
         add(titles, BorderLayout.CENTER);

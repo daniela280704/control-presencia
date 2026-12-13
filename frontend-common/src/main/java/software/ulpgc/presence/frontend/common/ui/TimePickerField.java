@@ -120,7 +120,6 @@ public class TimePickerField extends JPanel {
         JPanel wrapper = new JPanel(new BorderLayout(0, 10));
         wrapper.setBackground(UiTheme.SURFACE);
         wrapper.setBorder(new EmptyBorder(12, 12, 12, 12));
-        wrapper.setPreferredSize(new Dimension(304, 330));
 
         // Cabecera: vista previa grande + ajuste fino -1 / +1 min
         JLabel previewLabel = new JLabel(selectedTime.format(FMT_HM), SwingConstants.CENTER);
@@ -161,7 +160,8 @@ public class TimePickerField extends JPanel {
             final int hour = h;
             JButton btn = new JButton(String.format("%02d", hour));
             btn.setFont(UiTheme.FONT_SMALL);
-            btn.setMargin(new Insets(3, 2, 3, 2));
+            btn.setMargin(new Insets(4, 2, 4, 2));
+            btn.setPreferredSize(new Dimension(44, 28));
             btn.setFocusPainted(false);
             btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             btn.addActionListener(e -> {
@@ -176,7 +176,8 @@ public class TimePickerField extends JPanel {
             final int minute = m;
             JButton btn = new JButton(String.format("%02d", minute));
             btn.setFont(UiTheme.FONT_SMALL);
-            btn.setMargin(new Insets(3, 2, 3, 2));
+            btn.setMargin(new Insets(4, 2, 4, 2));
+            btn.setPreferredSize(new Dimension(44, 28));
             btn.setFocusPainted(false);
             btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
             btn.addActionListener(e -> {
@@ -238,6 +239,7 @@ public class TimePickerField extends JPanel {
         wrapper.add(footer, BorderLayout.SOUTH);
 
         popup.add(wrapper);
+        popup.pack();
         popup.show(this, 0, getHeight() + 2);
     }
 

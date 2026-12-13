@@ -36,6 +36,7 @@ public class ConsultaFrame extends JFrame {
     private List<DailyAttendanceSummary> currentBoard = List.of();
     private List<DailyAttendanceSummary> filteredBoard = List.of();
     private List<Incident> currentIncidents = List.of();
+    private final javax.swing.Timer autoSyncTimer;
 
     // Tab 1: Tablero diario
     private final DatePickerField boardDatePicker = new DatePickerField(LocalDate.now(), false, UiTheme.ACCENT_CONSULTA);
@@ -111,6 +112,7 @@ public class ConsultaFrame extends JFrame {
         UiTheme.applyResponsiveWindowBounds(this, 1340, 820, 860, 640);
 
         buildLayout();
+        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
         refreshAllAsync();
     }
 
@@ -126,16 +128,12 @@ public class ConsultaFrame extends JFrame {
 
         tabs.setFont(UiTheme.FONT_BOLD);
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
-        tabs.addTab("Tablero de Presencia", buildBoardTab());
-        tabs.addTab("Persona y Periodo", buildPeriodTab());
-        tabs.addTab("Incidencias y Justificaciones", buildIncidentsTab());
-        tabs.addTab("Trazabilidad y Auditoría", buildAuditTab());
+        tabs.addTab("Tablero de Presencia", UiTheme.wrapCardScroll(buildBoardTab()));
+        tabs.addTab("Persona y Periodo", UiTheme.wrapCardScroll(buildPeriodTab()));
+        tabs.addTab("Incidencias y Justificaciones", UiTheme.wrapCardScroll(buildIncidentsTab()));
+        tabs.addTab("Trazabilidad y Auditoría", UiTheme.wrapCardScroll(buildAuditTab()));
 
-        tabs.addChangeListener(e -> {
-            int idx = tabs.getSelectedIndex();
-            if (idx == 2) loadIncidentsAsync();
-            if (idx == 3) loadAuditAsync();
-        });
+        tabs.addChangeListener(e -> refreshSilentlyAsync());
 
         content.add(tabs, BorderLayout.CENTER);
         root.add(content, BorderLayout.CENTER);
@@ -209,7 +207,7 @@ public class ConsultaFrame extends JFrame {
         });
 
         JPanel tableCard = UiTheme.createCard("Estado de presencia del equipo", "Doble clic sobre una fila para abrir su informe de periodo");
-        tableCard.add(new JScrollPane(boardTable), BorderLayout.CENTER);
+        tableCard.add(UiTheme.wrapTableFullHeight(boardTable), BorderLayout.CENTER);
 
         panel.add(top, BorderLayout.NORTH);
         panel.add(tableCard, BorderLayout.CENTER);
@@ -276,7 +274,7 @@ public class ConsultaFrame extends JFrame {
         periodTable.getColumnModel().getColumn(1).setCellRenderer(new BadgeTableCellRenderer());
         UiTheme.configureColumnWidths(periodTable, 95, 125, 175, 175, 90, 95, 95, 260);
         JPanel tableCard = UiTheme.createCard("Desglose diario del periodo", "Cálculo de horas, desviaciones, salientes de guardia y cobertura en festivos");
-        tableCard.add(new JScrollPane(periodTable), BorderLayout.CENTER);
+        tableCard.add(UiTheme.wrapTableFullHeight(periodTable), BorderLayout.CENTER);
 
         panel.add(top, BorderLayout.NORTH);
         panel.add(tableCard, BorderLayout.CENTER);
@@ -328,7 +326,7 @@ public class ConsultaFrame extends JFrame {
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(incidentsTable), BorderLayout.CENTER);
+        inner.add(UiTheme.wrapTableFullHeight(incidentsTable), BorderLayout.CENTER);
         tableCard.add(inner, BorderLayout.CENTER);
 
         panel.add(controls, BorderLayout.NORTH);
@@ -348,7 +346,7 @@ public class ConsultaFrame extends JFrame {
                 "Registro de auditoría y trazabilidad",
                 "Historial persistente de fichajes, cambios de horario, asignaciones, festivos y justificaciones"
         );
-        card.add(new JScrollPane(auditTable), BorderLayout.CENTER);
+        card.add(UiTheme.wrapTableFullHeight(auditTable), BorderLayout.CENTER);
         panel.add(card, BorderLayout.CENTER);
         return panel;
     }
@@ -358,30 +356,70 @@ public class ConsultaFrame extends JFrame {
     }
 
     public void refreshAllAsync() {
-        commandBus.executeAsync(() -> {
-            HealthStatus health = gateway.checkHealth();
-            List<Employee> employees = gateway.listEmployees();
-            LocalDate boardDate = boardDatePicker.getDate() != null ? boardDatePicker.getDate() : LocalDate.now();
-            List<DailyAttendanceSummary> board = gateway.getCurrentPresenceBoard(boardDate);
-            List<Incident> incidents = gateway.listIncidents(null, null, null, null, null);
-            List<AuditEntry> audits = gateway.listAuditLogs(80);
-            PeriodAttendanceReport report = employees.isEmpty() ? null : gateway.getPeriodReport(
-                    employees.get(0).id(),
-                    periodFromPicker.getDate() != null ? periodFromPicker.getDate() : LocalDate.now().minusDays(5),
-                    periodToPicker.getDate() != null ? periodToPicker.getDate() : LocalDate.now()
-            );
-            return new FullSnapshot(health, employees, board, report, incidents, audits);
-        }, snapshot -> {
-            headerPanel.setHealthOnline(snapshot.health());
-            applyEmployees(snapshot.employees());
-            currentBoard = snapshot.board();
-            renderBoardTable();
-            if (snapshot.report() != null) {
-                renderPeriodReport(snapshot.report());
+        commandBus.executeAsync(this::fetchFullSnapshot, this::applyFullSnapshot);
+    }
+
+    private void refreshSilentlyAsync() {
+        new SwingWorker<FullSnapshot, Void>() {
+            @Override
+            protected FullSnapshot doInBackground() {
+                return fetchFullSnapshot();
             }
-            renderIncidents(snapshot.incidents());
-            renderAudit(snapshot.audits());
-        });
+
+            @Override
+            protected void done() {
+                try {
+                    applyFullSnapshot(get());
+                } catch (Exception ignored) {
+                    headerPanel.setHealthOffline();
+                }
+            }
+        }.execute();
+    }
+
+    private FullSnapshot fetchFullSnapshot() {
+        HealthStatus health = gateway.checkHealth();
+        List<Employee> employees = gateway.listEmployees();
+        LocalDate boardDate = boardDatePicker.getDate() != null ? boardDatePicker.getDate() : LocalDate.now();
+        List<DailyAttendanceSummary> board = gateway.getCurrentPresenceBoard(boardDate);
+
+        EmployeeFilterItem empSel = (EmployeeFilterItem) incEmployeeCombo.getSelectedItem();
+        String incEmpId = empSel != null ? empSel.employeeId() : null;
+        IncidentTypeOption typeOpt = (IncidentTypeOption) incTypeCombo.getSelectedItem();
+        IncidentStatusOption statusOpt = (IncidentStatusOption) incStatusCombo.getSelectedItem();
+        List<Incident> incidents = gateway.listIncidents(
+                incEmpId,
+                incFromPicker.getDate(),
+                incToPicker.getDate(),
+                typeOpt != null ? typeOpt.type() : null,
+                statusOpt != null ? statusOpt.status() : null
+        );
+        List<AuditEntry> audits = gateway.listAuditLogs(80);
+
+        Object periodSel = periodEmployeeCombo.getSelectedItem();
+        String candidateId = periodSel instanceof EmployeeItem ei ? ei.employee().id()
+                : (employees.isEmpty() ? null : employees.get(0).id());
+        String periodEmpId = (candidateId != null && employees.stream().anyMatch(e -> e.id().equals(candidateId)))
+                ? candidateId
+                : (employees.isEmpty() ? null : employees.get(0).id());
+        PeriodAttendanceReport report = periodEmpId == null ? null : gateway.getPeriodReport(
+                periodEmpId,
+                periodFromPicker.getDate() != null ? periodFromPicker.getDate() : LocalDate.now().minusDays(5),
+                periodToPicker.getDate() != null ? periodToPicker.getDate() : LocalDate.now()
+        );
+        return new FullSnapshot(health, employees, board, report, incidents, audits);
+    }
+
+    private void applyFullSnapshot(FullSnapshot snapshot) {
+        headerPanel.setHealthOnline(snapshot.health());
+        applyEmployees(snapshot.employees());
+        currentBoard = snapshot.board();
+        renderBoardTable();
+        if (snapshot.report() != null) {
+            renderPeriodReport(snapshot.report());
+        }
+        renderIncidents(snapshot.incidents());
+        renderAudit(snapshot.audits());
     }
 
     public void loadInitialDataSync() {
@@ -405,17 +443,44 @@ public class ConsultaFrame extends JFrame {
     }
 
     private void applyEmployees(List<Employee> employees) {
+        Object prevPeriod = periodEmployeeCombo.getSelectedItem();
+        String prevPeriodId = prevPeriod instanceof EmployeeItem ei ? ei.employee().id() : null;
+        EmployeeFilterItem prevInc = (EmployeeFilterItem) incEmployeeCombo.getSelectedItem();
+        String prevIncId = prevInc != null ? prevInc.employeeId() : null;
+
         employeeMap = new HashMap<>();
         DefaultComboBoxModel<EmployeeItem> periodModelCombo = new DefaultComboBoxModel<>();
         DefaultComboBoxModel<EmployeeFilterItem> incFilterModel = new DefaultComboBoxModel<>();
-        incFilterModel.addElement(new EmployeeFilterItem(null, "Todos los empleados"));
+        EmployeeFilterItem allFilter = new EmployeeFilterItem(null, "Todos los empleados");
+        incFilterModel.addElement(allFilter);
+
+        EmployeeItem selectedPeriodItem = null;
+        EmployeeFilterItem selectedIncItem = allFilter;
         for (Employee emp : employees) {
             employeeMap.put(emp.id(), emp);
-            periodModelCombo.addElement(new EmployeeItem(emp));
-            incFilterModel.addElement(new EmployeeFilterItem(emp.id(), emp.code() + " · " + emp.fullName()));
+            EmployeeItem pItem = new EmployeeItem(emp);
+            EmployeeFilterItem fItem = new EmployeeFilterItem(emp.id(), emp.code() + " · " + emp.fullName());
+            periodModelCombo.addElement(pItem);
+            incFilterModel.addElement(fItem);
+            if (emp.id().equals(prevPeriodId)) {
+                selectedPeriodItem = pItem;
+            }
+            if (emp.id().equals(prevIncId)) {
+                selectedIncItem = fItem;
+            }
         }
         periodEmployeeCombo.setModel(periodModelCombo);
+        if (selectedPeriodItem != null) {
+            periodEmployeeCombo.setSelectedItem(selectedPeriodItem);
+        }
         incEmployeeCombo.setModel(incFilterModel);
+        incEmployeeCombo.setSelectedItem(selectedIncItem);
+    }
+
+    @Override
+    public void dispose() {
+        autoSyncTimer.stop();
+        super.dispose();
     }
 
     private void loadBoardAsync() {
