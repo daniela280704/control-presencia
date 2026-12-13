@@ -206,11 +206,11 @@ public class FichajeFrame extends JFrame {
         stack.add(Box.createVerticalStrut(12));
 
         // Observación
-        stack.add(alignLeft(UiTheme.fieldLabel("Observación (opcional)")));
+        stack.add(alignLeft(UiTheme.fieldLabel("Observación")));
         stack.add(Box.createVerticalStrut(4));
         notesField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
         notesField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        notesField.putClientProperty("JTextField.placeholderText", "Ej. Inicio jornada, relevo guardia...");
+        notesField.putClientProperty("JTextField.placeholderText", "Opcional · Ej. Inicio jornada, relevo guardia...");
         stack.add(notesField);
         stack.add(Box.createVerticalStrut(16));
 
@@ -229,37 +229,17 @@ public class FichajeFrame extends JFrame {
         buttons.add(btnIn);
         buttons.add(btnOut);
         stack.add(buttons);
-        stack.add(Box.createVerticalStrut(16));
+        stack.add(Box.createVerticalStrut(14));
 
-        // Botón rápido para ver detalle + pruebas de errores
-        JPanel footerTools = new JPanel(new BorderLayout(0, 8));
-        footerTools.setBackground(UiTheme.SURFACE_ALT);
-        footerTools.setBorder(UiTheme.cardBorder(12));
+        // Acceso rápido al detalle y últimos fichajes
+        JPanel footerTools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        footerTools.setOpaque(false);
         footerTools.setAlignmentX(Component.LEFT_ALIGNMENT);
-        footerTools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+        footerTools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
 
-        footerTools.add(UiTheme.fieldLabel("Pruebas rápidas de validación de errores"), BorderLayout.NORTH);
-        JPanel errBtns = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
-        errBtns.setOpaque(false);
-
-        JButton btnUnknown = UiTheme.outlineButton("Probar persona inexistente");
-        btnUnknown.addActionListener(e -> commandBus.execute(() ->
-                gateway.registerClockEvent(new RegisterClockPayload("emp-inexistente-999", "IN", null, "KIOSK", "Prueba persona inexistente"))));
-
-        JButton btnOutPeriod = UiTheme.outlineButton("Probar fecha fuera de periodo");
-        btnOutPeriod.addActionListener(e -> commandBus.execute(() -> {
-            Employee selected = selectedEmployee();
-            String id = selected != null ? selected.id() : "emp-oficina-01";
-            gateway.registerClockEvent(new RegisterClockPayload(id, "IN", "2020-01-10T08:00:00", "KIOSK", "Prueba fecha fuera de periodo"));
-        }));
-
-        JButton btnViewDetail = UiTheme.outlineButton("Ver detalle y últimos fichajes →");
+        JButton btnViewDetail = UiTheme.outlineButton("Ver estado y últimos fichajes →");
         btnViewDetail.addActionListener(e -> tabs.setSelectedIndex(1));
-
-        errBtns.add(btnUnknown);
-        errBtns.add(btnOutPeriod);
-        errBtns.add(btnViewDetail);
-        footerTools.add(errBtns, BorderLayout.CENTER);
+        footerTools.add(btnViewDetail);
         stack.add(footerTools);
 
         card.add(stack, BorderLayout.NORTH);
@@ -344,7 +324,7 @@ public class FichajeFrame extends JFrame {
         stateCard.add(stateInner, BorderLayout.CENTER);
 
         // Card 2: Últimos fichajes a ancho completo
-        JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Registro persistente trazable (SQLite + log diario)");
+        JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Historial persistente de entradas y salidas");
         JTable table = new ResponsiveTable(recentEventsModel);
         UiTheme.styleTable(table);
         table.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());

@@ -246,7 +246,7 @@ public class HttpPresenceGateway implements PresenceGateway {
             return mapper.readValue(raw, responseType);
         } catch (IOException e) {
             throw new ApiContractException(500, "DESERIALIZATION_ERROR",
-                    "Error interpretando respuesta JSON del backend: " + e.getMessage(), path, "");
+                    "No se pudo interpretar la respuesta del servidor.", path, "");
         }
     }
 
@@ -263,7 +263,7 @@ public class HttpPresenceGateway implements PresenceGateway {
                 builder.method(method, HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8));
             } catch (IOException e) {
                 throw new ApiContractException(400, "SERIALIZATION_ERROR",
-                        "Error serializando petición JSON: " + e.getMessage(), path, "");
+                        "No se pudieron preparar los datos para enviarlos al servidor.", path, "");
             }
         } else {
             builder.method(method, HttpRequest.BodyPublishers.noBody());
@@ -275,10 +275,10 @@ public class HttpPresenceGateway implements PresenceGateway {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ApiContractException(0, "REQUEST_INTERRUPTED",
-                    "Petición interrumpida al conectar con " + baseUrl, path, "");
+                    "Se interrumpió la conexión con el servidor.", path, "");
         } catch (IOException e) {
             throw new ApiContractException(0, "BACKEND_UNREACHABLE",
-                    "No se pudo conectar con el backend en " + baseUrl + ". Comprueba que ApplicationMain esté arrancado.",
+                    "No se pudo conectar con el servidor. Comprueba que el backend esté en marcha.",
                     path, "");
         }
 
@@ -297,7 +297,7 @@ public class HttpPresenceGateway implements PresenceGateway {
                     return new ApiContractException(
                             node.path("status").asInt(status),
                             node.path("errorCode").asText("HTTP_ERROR"),
-                            node.path("message").asText("Error HTTP " + status),
+                            node.path("message").asText("No se pudo procesar la solicitud."),
                             node.path("path").asText(path),
                             node.path("timestamp").asText("")
                     );
@@ -306,7 +306,7 @@ public class HttpPresenceGateway implements PresenceGateway {
             }
         }
         return new ApiContractException(status, "HTTP_ERROR",
-                body != null && !body.isBlank() ? body : "Error HTTP " + status, path, "");
+                body != null && !body.isBlank() ? body : "No se pudo procesar la solicitud.", path, "");
     }
 
     private static void putIfPresent(Map<String, String> query, String key, String value) {

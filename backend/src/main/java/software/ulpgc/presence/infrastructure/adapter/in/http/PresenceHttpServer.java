@@ -41,7 +41,7 @@ public class PresenceHttpServer {
         app.get("/api/health", ctx -> ctx.json(Map.of(
                 "status", "UP",
                 "service", "control-presencia-backend",
-                "version", "2.3.0",
+                "version", "2.3.1",
                 "timestamp", Instant.now().toString()
         )));
 
@@ -72,7 +72,7 @@ public class PresenceHttpServer {
                 Instant.now(),
                 400,
                 ErrorCode.INVALID_DATA.name(),
-                "Cuerpo JSON malformado o incompleto: " + e.getMessage(),
+                "Faltan datos obligatorios o alguno de los valores no tiene un formato válido.",
                 ctx.path()
         )));
 
@@ -80,7 +80,7 @@ public class PresenceHttpServer {
                 Instant.now(),
                 500,
                 "INTERNAL_ERROR",
-                "Error interno inesperado: " + e.getMessage(),
+                "Ha ocurrido un error inesperado en el servidor. Inténtalo de nuevo.",
                 ctx.path()
         )));
     }

@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -17,6 +18,8 @@ import java.util.UUID;
 public class RegisterClockEventService implements RegisterClockEventUseCase {
 
     private static final long DUPLICATE_WINDOW_SECONDS = 120;
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private static final DateTimeFormatter DATE_TIME_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     private final EmployeeRepository employeeRepository;
     private final ScheduleAssignmentRepository assignmentRepository;
@@ -44,13 +47,13 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
     @Override
     public ClockEventRegistrationResult register(RegisterClockCommand command) {
         if (command == null) {
-            throw new InvalidDataException("El cuerpo de la petición de fichaje es obligatorio.");
+            throw new InvalidDataException("Faltan los datos para registrar el fichaje.");
         }
         if (command.employeeId() == null || command.employeeId().isBlank()) {
-            throw new InvalidDataException("El identificador de empleado es obligatorio para fichar.");
+            throw new InvalidDataException("Debes seleccionar un empleado para poder fichar.");
         }
         if (command.type() == null) {
-            throw new InvalidDataException("El tipo de evento (IN o OUT) es obligatorio.");
+            throw new InvalidDataException("Debes indicar si el fichaje es de entrada o de salida.");
         }
 
         Employee employee = employeeRepository.findById(command.employeeId())
@@ -117,7 +120,7 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
             throw new ScheduleNotAssignedException(employeeId, eventDate);
         }
         throw new DateOutOfPeriodException(
-                "La fecha del fichaje (" + eventDate + ") está fuera del periodo de vigencia de los horarios asignados al empleado " + employeeId + ".");
+                "La fecha " + eventDate + " está fuera del periodo de vigencia del horario asignado a este empleado.");
     }
 
     private void validateNoDuplicateOrIncoherence(
@@ -125,16 +128,17 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
             LocalDateTime eventTime,
             ClockEventType newType
     ) {
+        String typeLabel = newType == ClockEventType.IN ? "entrada" : "salida";
         for (ClockEvent existing : windowEvents) {
             long secondsDiff = Math.abs(Duration.between(existing.timestamp(), eventTime).toSeconds());
             if (existing.type() == newType && secondsDiff <= DUPLICATE_WINDOW_SECONDS) {
                 throw new DuplicateClockEventException(
-                        "Fichaje duplicado: ya existe un evento " + newType + " a las " + existing.timestamp()
-                                + " (diferencia de " + secondsDiff + "s).");
+                        "Ya existe un fichaje de " + typeLabel + " a las " + existing.timestamp().format(TIME_FMT)
+                                + " (diferencia de " + secondsDiff + " segundos).");
             }
             if (secondsDiff == 0) {
                 throw new DuplicateClockEventException(
-                        "Fichaje duplicado: ya existe un registro exactamente en " + eventTime + ".");
+                        "Ya existe un fichaje registrado exactamente a las " + eventTime.format(TIME_FMT) + ".");
             }
         }
 
@@ -148,13 +152,13 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
         if (newType == ClockEventType.OUT) {
             if (lastPrior == null || lastPrior.type() != ClockEventType.IN) {
                 throw new IncoherentClockEventException(
-                        "Fichaje incoherente: no se puede registrar una SALIDA sin una ENTRADA abierta previa.");
+                        "No se puede registrar una salida sin tener una entrada abierta previamente.");
             }
             long hoursSinceIn = Duration.between(lastPrior.timestamp(), eventTime).toHours();
             if (hoursSinceIn > 28) {
                 throw new IncoherentClockEventException(
-                        "Fichaje incoherente: la entrada abierta más reciente (" + lastPrior.timestamp()
-                                + ") supera el límite máximo de 28 horas.");
+                        "La última entrada abierta del " + lastPrior.timestamp().format(DATE_TIME_FMT)
+                                + " supera el límite máximo de 28 horas.");
             }
         } else {
             if (lastPrior != null && lastPrior.type() == ClockEventType.IN) {
@@ -162,8 +166,8 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
                 long hoursSinceIn = Duration.between(lastPrior.timestamp(), eventTime).toHours();
                 if (sameDay || hoursSinceIn < 20) {
                     throw new IncoherentClockEventException(
-                            "Fichaje incoherente: el empleado ya tiene una ENTRADA abierta a las "
-                                    + lastPrior.timestamp() + " pendiente de salida.");
+                            "Esta persona ya tiene una entrada abierta desde el "
+                                    + lastPrior.timestamp().format(DATE_TIME_FMT) + " pendiente de salida.");
                 }
             }
         }

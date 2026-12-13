@@ -52,7 +52,7 @@ public class HorariosFrame extends JFrame {
     private final JTextField schDescField = new JTextField();
     private final Map<DayOfWeek, JCheckBox> dayChecks = new LinkedHashMap<>();
     private final DefaultTableModel slotsModel = new DefaultTableModel(
-            new Object[]{"Etiqueta", "Inicio (HH:mm)", "Fin (HH:mm)", "+1d"}, 0
+            new Object[]{"Etiqueta", "Hora inicio", "Hora fin", "Día sig."}, 0
     ) {
         @Override
         public Class<?> getColumnClass(int columnIndex) {
@@ -92,7 +92,7 @@ public class HorariosFrame extends JFrame {
     private final JTextField excSlotLabelField = new JTextField("Guardia 24h Urgencias");
     private final TimePickerField excSlotStartPicker = new TimePickerField(LocalTime.of(8, 0), false);
     private final TimePickerField excSlotEndPicker = new TimePickerField(LocalTime.of(8, 0), false);
-    private final JCheckBox excMidnightCheck = new JCheckBox("Cruza medianoche (+1 día)", true);
+    private final JCheckBox excMidnightCheck = new JCheckBox("Cruza medianoche al día siguiente", true);
     private final JTextField excReasonField = new JTextField();
     private final DefaultTableModel exceptionsModel = readOnlyModel(
             "Fecha", "Empleado", "Tipo", "Tramo específico", "Motivo");
@@ -116,7 +116,7 @@ public class HorariosFrame extends JFrame {
         this.headerPanel = new AppHeaderPanel(
                 "HG",
                 "Administración de Horarios, Turnos y Guardias",
-                "App 3 (Swing) · Horario corrido, partido, turnos rotatorios, guardias y festivos",
+                "App 3 · Horario corrido, partido, turnos rotatorios, guardias y festivos",
                 gateway.baseUrl(),
                 UiTheme.ACCENT_HORARIOS,
                 this::refreshAllAsync
@@ -296,7 +296,7 @@ public class HorariosFrame extends JFrame {
         addField(fields, g, 0, 2, "Nombre descriptivo", schNameField);
         g.gridwidth = 1;
         addField(fields, g, 0, 4, "Centro de trabajo", schCenterField);
-        addField(fields, g, 1, 4, "Cortesía retraso (min)", schGraceSpinner);
+        addField(fields, g, 1, 4, "Minutos de cortesía", schGraceSpinner);
         g.gridwidth = 2;
         addField(fields, g, 0, 6, "Descripción / Reglas", schDescField);
 
@@ -328,7 +328,7 @@ public class HorariosFrame extends JFrame {
 
         JPanel slotHeader = new JPanel(new BorderLayout(8, 0));
         slotHeader.setOpaque(false);
-        slotHeader.add(UiTheme.fieldLabel("Tramos horarios / Turnos (doble clic para editar)"), BorderLayout.WEST);
+        slotHeader.add(UiTheme.fieldLabel("Tramos horarios / Turnos — doble clic para editar"), BorderLayout.WEST);
         slotHeader.add(slotButtons, BorderLayout.EAST);
 
         slotsTable.setRowHeight(30);
@@ -455,7 +455,7 @@ public class HorariosFrame extends JFrame {
 
         JPanel top = new JPanel(new BorderLayout(8, 0));
         top.setOpaque(false);
-        JLabel title = new JLabel("Alta de empleado de prueba (sin datos reales)");
+        JLabel title = new JLabel("Alta de empleado de prueba");
         title.setFont(UiTheme.FONT_SECTION);
         JButton back = UiTheme.outlineButton("← Ver asignaciones");
         back.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_LIST));
@@ -951,7 +951,8 @@ public class HorariosFrame extends JFrame {
             SwingUtilities.invokeLater(() -> {
                 excReasonField.setText("");
                 exceptionsCards.show(exceptionsCardPanel, VIEW_LIST);
-                feedbackBanner.showSuccess("Guardia / excepción registrada.", saved.type() + " para el " + saved.date());
+                feedbackBanner.showSuccess("Guardia / excepción registrada.",
+                        UiFormatters.exceptionTypeLabel(saved.type()) + " para el " + saved.date());
                 refreshAllAsync();
             });
         });
@@ -1110,7 +1111,7 @@ public class HorariosFrame extends JFrame {
     private record EmployeeItem(Employee employee) {
         @Override
         public String toString() {
-            return employee.code() + " · " + employee.fullName() + " (" + employee.workCenter() + ")";
+            return employee.code() + " · " + employee.fullName() + " · " + UiFormatters.workCenterLabel(employee.workCenter());
         }
     }
 
