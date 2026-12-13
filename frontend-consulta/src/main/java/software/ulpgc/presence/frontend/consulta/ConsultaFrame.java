@@ -36,9 +36,13 @@ public class ConsultaFrame extends JFrame {
     private List<Incident> currentIncidents = List.of();
 
     // Tab 1: Tablero diario
-    private final JTextField boardDateField = new JTextField(LocalDate.now().toString(), 11);
-    private final JComboBox<String> boardCenterCombo = new JComboBox<>(
-            new String[]{"ALL", "OFICINA_CENTRAL", "RESTAURANTE_ATLANTICO", "HOSPITAL_INSULAR"});
+    private final DatePickerField boardDatePicker = new DatePickerField(LocalDate.now(), false, UiTheme.ACCENT_CONSULTA);
+    private final JComboBox<CenterOption> boardCenterCombo = new JComboBox<>(new CenterOption[]{
+            new CenterOption("ALL", "Todos los centros"),
+            new CenterOption("OFICINA_CENTRAL", "Oficina Central"),
+            new CenterOption("RESTAURANTE_ATLANTICO", "Restaurante Atlántico"),
+            new CenterOption("HOSPITAL_INSULAR", "Hospital Insular")
+    });
     private final JLabel kpiBoardTotal = new JLabel("0");
     private final JLabel kpiBoardPresent = new JLabel("0");
     private final JLabel kpiBoardIncidents = new JLabel("0");
@@ -49,8 +53,8 @@ public class ConsultaFrame extends JFrame {
 
     // Tab 2: Periodo
     private final JComboBox<EmployeeItem> periodEmployeeCombo = new JComboBox<>();
-    private final JTextField periodFromField = new JTextField(LocalDate.now().minusDays(5).toString(), 11);
-    private final JTextField periodToField = new JTextField(LocalDate.now().toString(), 11);
+    private final DatePickerField periodFromPicker = new DatePickerField(LocalDate.now().minusDays(5), false, UiTheme.ACCENT_CONSULTA);
+    private final DatePickerField periodToPicker = new DatePickerField(LocalDate.now(), false, UiTheme.ACCENT_CONSULTA);
     private final JLabel kpiPeriodWorked = new JLabel("0h 00m");
     private final JLabel kpiPeriodDeviation = new JLabel("0h 00m");
     private final JLabel kpiPeriodDays = new JLabel("0");
@@ -61,12 +65,23 @@ public class ConsultaFrame extends JFrame {
 
     // Tab 3: Incidencias
     private final JComboBox<EmployeeFilterItem> incEmployeeCombo = new JComboBox<>();
-    private final JTextField incFromField = new JTextField("", 10);
-    private final JTextField incToField = new JTextField("", 10);
-    private final JComboBox<String> incTypeCombo = new JComboBox<>(
-            new String[]{"ALL", "LATE_ARRIVAL", "EARLY_DEPARTURE", "MISSING_CLOCK_OUT", "ABSENCE", "OVERTIME", "UNSCHEDULED_CLOCK"});
-    private final JComboBox<String> incStatusCombo = new JComboBox<>(
-            new String[]{"ALL", "OPEN", "JUSTIFIED", "RESOLVED"});
+    private final DatePickerField incFromPicker = new DatePickerField(null, true, UiTheme.ACCENT_CONSULTA);
+    private final DatePickerField incToPicker = new DatePickerField(null, true, UiTheme.ACCENT_CONSULTA);
+    private final JComboBox<IncidentTypeOption> incTypeCombo = new JComboBox<>(new IncidentTypeOption[]{
+            new IncidentTypeOption(null, "Todos los tipos"),
+            new IncidentTypeOption(IncidentType.LATE_ARRIVAL, "Entrada tardía"),
+            new IncidentTypeOption(IncidentType.EARLY_DEPARTURE, "Salida anticipada"),
+            new IncidentTypeOption(IncidentType.MISSING_CLOCK_OUT, "Salida pendiente"),
+            new IncidentTypeOption(IncidentType.ABSENCE, "Ausencia"),
+            new IncidentTypeOption(IncidentType.OVERTIME, "Horas extra"),
+            new IncidentTypeOption(IncidentType.UNSCHEDULED_CLOCK, "Fichaje fuera de horario")
+    });
+    private final JComboBox<IncidentStatusOption> incStatusCombo = new JComboBox<>(new IncidentStatusOption[]{
+            new IncidentStatusOption(null, "Todos los estados"),
+            new IncidentStatusOption(IncidentStatus.OPEN, "Abierta"),
+            new IncidentStatusOption(IncidentStatus.JUSTIFIED, "Justificada"),
+            new IncidentStatusOption(IncidentStatus.RESOLVED, "Resuelta")
+    });
     private final DefaultTableModel incidentsModel = readOnlyModel(
             "ID", "Fecha", "Empleado", "Tipo", "Estado", "Descripción", "Desviación", "Justificación / Responsable");
     private final JTable incidentsTable = new ResponsiveTable(incidentsModel);
@@ -135,8 +150,8 @@ public class ConsultaFrame extends JFrame {
         controls.setBackground(UiTheme.SURFACE);
         controls.setBorder(UiTheme.cardBorder(8));
         controls.add(UiTheme.fieldLabel("Fecha:"));
-        boardDateField.setFont(UiTheme.FONT_MONO);
-        controls.add(boardDateField);
+        boardDatePicker.addChangeListener(this::loadBoardAsync);
+        controls.add(boardDatePicker);
         controls.add(UiTheme.fieldLabel("Centro:"));
         boardCenterCombo.addActionListener(e -> renderBoardTable());
         controls.add(boardCenterCombo);
@@ -195,11 +210,9 @@ public class ConsultaFrame extends JFrame {
         periodEmployeeCombo.setPreferredSize(new Dimension(280, 32));
         controls.add(periodEmployeeCombo);
         controls.add(UiTheme.fieldLabel("Desde:"));
-        periodFromField.setFont(UiTheme.FONT_MONO);
-        controls.add(periodFromField);
+        controls.add(periodFromPicker);
         controls.add(UiTheme.fieldLabel("Hasta:"));
-        periodToField.setFont(UiTheme.FONT_MONO);
-        controls.add(periodToField);
+        controls.add(periodToPicker);
 
         JButton btnLoad = UiTheme.primaryButton("Generar resumen", UiTheme.ACCENT_CONSULTA);
         btnLoad.addActionListener(e -> loadPeriodAsync());
@@ -248,13 +261,9 @@ public class ConsultaFrame extends JFrame {
         incEmployeeCombo.setPreferredSize(new Dimension(210, 30));
         controls.add(incEmployeeCombo);
         controls.add(UiTheme.fieldLabel("Desde:"));
-        incFromField.setFont(UiTheme.FONT_MONO);
-        incFromField.putClientProperty("JTextField.placeholderText", "yyyy-MM-dd");
-        controls.add(incFromField);
+        controls.add(incFromPicker);
         controls.add(UiTheme.fieldLabel("Hasta:"));
-        incToField.setFont(UiTheme.FONT_MONO);
-        incToField.putClientProperty("JTextField.placeholderText", "yyyy-MM-dd");
-        controls.add(incToField);
+        controls.add(incToPicker);
         controls.add(UiTheme.fieldLabel("Tipo:"));
         controls.add(incTypeCombo);
         controls.add(UiTheme.fieldLabel("Estado:"));
@@ -318,14 +327,14 @@ public class ConsultaFrame extends JFrame {
         commandBus.executeAsync(() -> {
             HealthStatus health = gateway.checkHealth();
             List<Employee> employees = gateway.listEmployees();
-            LocalDate boardDate = parseDateOrDefault(boardDateField.getText(), LocalDate.now());
+            LocalDate boardDate = boardDatePicker.getDate() != null ? boardDatePicker.getDate() : LocalDate.now();
             List<DailyAttendanceSummary> board = gateway.getCurrentPresenceBoard(boardDate);
             List<Incident> incidents = gateway.listIncidents(null, null, null, null, null);
             List<AuditEntry> audits = gateway.listAuditLogs(80);
             PeriodAttendanceReport report = employees.isEmpty() ? null : gateway.getPeriodReport(
                     employees.get(0).id(),
-                    parseDateOrDefault(periodFromField.getText(), LocalDate.now().minusDays(5)),
-                    parseDateOrDefault(periodToField.getText(), LocalDate.now())
+                    periodFromPicker.getDate() != null ? periodFromPicker.getDate() : LocalDate.now().minusDays(5),
+                    periodToPicker.getDate() != null ? periodToPicker.getDate() : LocalDate.now()
             );
             return new FullSnapshot(health, employees, board, report, incidents, audits);
         }, snapshot -> {
@@ -376,7 +385,7 @@ public class ConsultaFrame extends JFrame {
     }
 
     private void loadBoardAsync() {
-        LocalDate date = parseDateOrThrow(boardDateField.getText(), "Fecha del tablero");
+        LocalDate date = boardDatePicker.getDate() != null ? boardDatePicker.getDate() : LocalDate.now();
         commandBus.executeAsync(
                 () -> gateway.getCurrentPresenceBoard(date),
                 board -> {
@@ -387,9 +396,10 @@ public class ConsultaFrame extends JFrame {
     }
 
     private void renderBoardTable() {
-        String center = (String) boardCenterCombo.getSelectedItem();
+        CenterOption centerOpt = (CenterOption) boardCenterCombo.getSelectedItem();
+        String center = centerOpt != null ? centerOpt.code() : "ALL";
         filteredBoard = currentBoard.stream()
-                .filter(r -> center == null || "ALL".equals(center) || center.equals(r.workCenter()))
+                .filter(r -> "ALL".equals(center) || center.equals(r.workCenter()))
                 .toList();
 
         long present = filteredBoard.stream()
@@ -414,7 +424,7 @@ public class ConsultaFrame extends JFrame {
 
             boardModel.addRow(new Object[]{
                     r.employeeCode() + " · " + r.employeeName(),
-                    r.workCenter(),
+                    UiFormatters.workCenterLabel(r.workCenter()),
                     (r.scheduleName() != null ? r.scheduleName() : "Sin horario") + " (" + UiFormatters.scheduleTypeLabel(r.scheduleType()) + ")",
                     UiFormatters.presenceStatusLabel(r.status()),
                     UiFormatters.formatSlots(r.expectedSlots()),
@@ -448,16 +458,12 @@ public class ConsultaFrame extends JFrame {
     private void loadPeriodAsync() {
         Object sel = periodEmployeeCombo.getSelectedItem();
         if (!(sel instanceof EmployeeItem item)) return;
-        try {
-            LocalDate from = parseDateOrThrow(periodFromField.getText(), "Desde");
-            LocalDate to = parseDateOrThrow(periodToField.getText(), "Hasta");
-            commandBus.executeAsync(
-                    () -> gateway.getPeriodReport(item.employee().id(), from, to),
-                    this::renderPeriodReport
-            );
-        } catch (IllegalArgumentException ex) {
-            feedbackBanner.showError(ex);
-        }
+        LocalDate from = periodFromPicker.getDate() != null ? periodFromPicker.getDate() : LocalDate.now().minusDays(5);
+        LocalDate to = periodToPicker.getDate() != null ? periodToPicker.getDate() : LocalDate.now();
+        commandBus.executeAsync(
+                () -> gateway.getPeriodReport(item.employee().id(), from, to),
+                this::renderPeriodReport
+        );
     }
 
     private void renderPeriodReport(PeriodAttendanceReport report) {
@@ -471,7 +477,7 @@ public class ConsultaFrame extends JFrame {
             String clocks = d.clockEvents() == null || d.clockEvents().isEmpty()
                     ? "Sin fichajes"
                     : d.clockEvents().stream()
-                    .map(c -> c.type() + " " + UiFormatters.formatTime(c.timestamp()))
+                    .map(c -> UiFormatters.clockEventTypeLabel(c.type()) + " " + UiFormatters.formatTime(c.timestamp()))
                     .collect(Collectors.joining("  "));
 
             StringBuilder details = new StringBuilder();
@@ -501,48 +507,40 @@ public class ConsultaFrame extends JFrame {
     private void exportPeriodReport(String format) {
         Object sel = periodEmployeeCombo.getSelectedItem();
         if (!(sel instanceof EmployeeItem item)) return;
-        try {
-            LocalDate from = parseDateOrThrow(periodFromField.getText(), "Desde");
-            LocalDate to = parseDateOrThrow(periodToField.getText(), "Hasta");
-            commandBus.executeAsync(
-                    () -> gateway.exportReport(item.employee().id(), from, to, format),
-                    content -> {
-                        JFileChooser chooser = new JFileChooser();
-                        chooser.setSelectedFile(new java.io.File("informe-" + item.employee().code() + "-" + from + "." + format));
-                        if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
-                            try {
-                                Files.writeString(chooser.getSelectedFile().toPath(), content, StandardCharsets.UTF_8);
-                                feedbackBanner.showSuccess("Informe exportado (" + format.toUpperCase() + ")",
-                                        "Guardado en " + chooser.getSelectedFile().getName());
-                            } catch (IOException io) {
-                                feedbackBanner.showError(io);
-                            }
+        LocalDate from = periodFromPicker.getDate() != null ? periodFromPicker.getDate() : LocalDate.now().minusDays(5);
+        LocalDate to = periodToPicker.getDate() != null ? periodToPicker.getDate() : LocalDate.now();
+        commandBus.executeAsync(
+                () -> gateway.exportReport(item.employee().id(), from, to, format),
+                content -> {
+                    JFileChooser chooser = new JFileChooser();
+                    chooser.setSelectedFile(new java.io.File("informe-" + item.employee().code() + "-" + from + "." + format));
+                    if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+                        try {
+                            Files.writeString(chooser.getSelectedFile().toPath(), content, StandardCharsets.UTF_8);
+                            feedbackBanner.showSuccess("Informe exportado (" + format.toUpperCase() + ")",
+                                    "Guardado en " + chooser.getSelectedFile().getName());
+                        } catch (IOException io) {
+                            feedbackBanner.showError(io);
                         }
                     }
-            );
-        } catch (IllegalArgumentException ex) {
-            feedbackBanner.showError(ex);
-        }
+                }
+        );
     }
 
     private void loadIncidentsAsync() {
-        try {
-            EmployeeFilterItem empSel = (EmployeeFilterItem) incEmployeeCombo.getSelectedItem();
-            String empId = empSel != null ? empSel.employeeId() : null;
-            LocalDate from = parseOptionalDate(incFromField.getText(), "Desde");
-            LocalDate to = parseOptionalDate(incToField.getText(), "Hasta");
-            String typeRaw = (String) incTypeCombo.getSelectedItem();
-            String statusRaw = (String) incStatusCombo.getSelectedItem();
-            IncidentType type = typeRaw != null && !"ALL".equals(typeRaw) ? IncidentType.valueOf(typeRaw) : null;
-            IncidentStatus status = statusRaw != null && !"ALL".equals(statusRaw) ? IncidentStatus.valueOf(statusRaw) : null;
+        EmployeeFilterItem empSel = (EmployeeFilterItem) incEmployeeCombo.getSelectedItem();
+        String empId = empSel != null ? empSel.employeeId() : null;
+        LocalDate from = incFromPicker.getDate();
+        LocalDate to = incToPicker.getDate();
+        IncidentTypeOption typeOpt = (IncidentTypeOption) incTypeCombo.getSelectedItem();
+        IncidentStatusOption statusOpt = (IncidentStatusOption) incStatusCombo.getSelectedItem();
+        IncidentType type = typeOpt != null ? typeOpt.type() : null;
+        IncidentStatus status = statusOpt != null ? statusOpt.status() : null;
 
-            commandBus.executeAsync(
-                    () -> gateway.listIncidents(empId, from, to, type, status),
-                    this::renderIncidents
-            );
-        } catch (IllegalArgumentException ex) {
-            feedbackBanner.showError(ex);
-        }
+        commandBus.executeAsync(
+                () -> gateway.listIncidents(empId, from, to, type, status),
+                this::renderIncidents
+        );
     }
 
     private void renderIncidents(List<Incident> incidents) {
@@ -671,7 +669,28 @@ public class ConsultaFrame extends JFrame {
     private record EmployeeItem(Employee employee) {
         @Override
         public String toString() {
-            return employee.code() + " · " + employee.fullName() + " (" + employee.workCenter() + ")";
+            return employee.code() + " · " + employee.fullName() + " (" + UiFormatters.workCenterLabel(employee.workCenter()) + ")";
+        }
+    }
+
+    private record CenterOption(String code, String label) {
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private record IncidentTypeOption(IncidentType type, String label) {
+        @Override
+        public String toString() {
+            return label;
+        }
+    }
+
+    private record IncidentStatusOption(IncidentStatus status, String label) {
+        @Override
+        public String toString() {
+            return label;
         }
     }
 

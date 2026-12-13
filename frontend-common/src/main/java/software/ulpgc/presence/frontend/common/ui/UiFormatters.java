@@ -80,6 +80,32 @@ public final class UiFormatters {
         };
     }
 
+    public static String clockEventTypeLabel(ClockEventType type) {
+        if (type == null) return "-";
+        return type == ClockEventType.IN ? "Entrada" : "Salida";
+    }
+
+    public static String clockOriginLabel(ClockOrigin origin) {
+        if (origin == null) return "-";
+        return switch (origin) {
+            case KIOSK -> "Kiosko";
+            case WEB -> "Web";
+            case MOBILE -> "Móvil";
+            case TERMINAL -> "Terminal";
+        };
+    }
+
+    public static String workCenterLabel(String center) {
+        if (center == null || center.isBlank()) return "-";
+        return switch (center) {
+            case "ALL" -> "Todos los centros";
+            case "OFICINA_CENTRAL" -> "Oficina Central";
+            case "RESTAURANTE_ATLANTICO" -> "Restaurante Atlántico";
+            case "HOSPITAL_INSULAR" -> "Hospital Insular";
+            default -> center;
+        };
+    }
+
     public static String dayShortLabel(DayOfWeek day) {
         if (day == null) return "";
         return switch (day) {
