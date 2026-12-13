@@ -41,7 +41,7 @@ public class PresenceHttpServer {
         app.get("/api/health", ctx -> ctx.json(Map.of(
                 "status", "UP",
                 "service", "control-presencia-backend",
-                "version", "2.4.0",
+                "version", "2.5.0",
                 "timestamp", Instant.now().toString()
         )));
 

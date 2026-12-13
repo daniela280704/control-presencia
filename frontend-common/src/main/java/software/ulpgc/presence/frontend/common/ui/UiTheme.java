@@ -233,6 +233,83 @@ public final class UiTheme {
         return scroll;
     }
 
+    /**
+     * Envuelve una JTable a su altura completa (sin scroll vertical interno), manteniendo solo
+     * scroll horizontal cuando la ventana es estrecha y reenviando la rueda del ratón al scroll general.
+     */
+    public static JScrollPane wrapTableFullHeight(JTable table) {
+        JScrollPane scroll = new JScrollPane(
+                table,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED
+        );
+        scroll.setBorder(new LineBorder(BORDER, 1, true));
+        scroll.setOpaque(false);
+        scroll.getViewport().setBackground(SURFACE);
+        scroll.setWheelScrollingEnabled(false);
+
+        Runnable syncHeight = () -> {
+            int rows = Math.max(1, table.getRowCount());
+            int headerH = table.getTableHeader() != null ? Math.max(36, table.getTableHeader().getPreferredSize().height) : 36;
+            int rowH = Math.max(32, table.getRowHeight());
+            int hBar = 14;
+            int totalH = headerH + (rows * rowH) + hBar + 6;
+            scroll.setPreferredSize(new Dimension(200, totalH));
+            scroll.setMinimumSize(new Dimension(120, Math.min(totalH, 160)));
+            scroll.revalidate();
+            Container parent = scroll.getParent();
+            while (parent != null) {
+                parent.revalidate();
+                parent = parent.getParent();
+            }
+        };
+
+        table.getModel().addTableModelListener(e -> SwingUtilities.invokeLater(syncHeight));
+        syncHeight.run();
+
+        scroll.addMouseWheelListener(e -> {
+            Container parent = scroll.getParent();
+            while (parent != null && !(parent instanceof JScrollPane)) {
+                parent = parent.getParent();
+            }
+            if (parent != null) {
+                parent.dispatchEvent(SwingUtilities.convertMouseEvent(scroll, e, parent));
+            }
+        });
+        return scroll;
+    }
+
+    /**
+     * Activa sincronización automática silenciosa al volver el foco a la ventana y cada pocos segundos.
+     */
+    public static Timer attachAutoSync(JFrame frame, Runnable silentSync, int intervalMs) {
+        long[] lastTriggerMs = {0L};
+        Runnable debounced = () -> {
+            long now = System.currentTimeMillis();
+            if (now - lastTriggerMs[0] < 1500) {
+                return;
+            }
+            lastTriggerMs[0] = now;
+            silentSync.run();
+        };
+
+        frame.addWindowFocusListener(new java.awt.event.WindowAdapter() {
+            @Override
+            public void windowGainedFocus(java.awt.event.WindowEvent e) {
+                debounced.run();
+            }
+        });
+
+        Timer timer = new Timer(intervalMs, e -> {
+            if (frame.isDisplayable() && frame.isShowing()) {
+                debounced.run();
+            }
+        });
+        timer.setInitialDelay(intervalMs);
+        timer.start();
+        return timer;
+    }
+
     public static JLabel fieldLabel(String text) {
         JLabel lbl = new JLabel(text.toUpperCase());
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));

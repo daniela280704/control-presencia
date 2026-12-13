@@ -38,6 +38,7 @@ public class HorariosFrame extends JFrame {
     private Map<String, Employee> employeeMap = new HashMap<>();
     private Map<String, Schedule> scheduleMap = new HashMap<>();
     private String editingScheduleId = null;
+    private final javax.swing.Timer autoSyncTimer;
 
     // Tab 1: Horarios (vistas separadas Listado / Formulario)
     private final CardLayout schedulesCards = new CardLayout();
@@ -160,6 +161,7 @@ public class HorariosFrame extends JFrame {
 
         buildLayout();
         applyPreset(ScheduleType.CONTINUOUS);
+        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
         refreshAllAsync();
     }
 
@@ -190,7 +192,7 @@ public class HorariosFrame extends JFrame {
     private JPanel buildSchedulesTab() {
         schedulesCardPanel.setBackground(UiTheme.BG);
         schedulesCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
-        schedulesCardPanel.add(buildSchedulesListView(), VIEW_LIST);
+        schedulesCardPanel.add(UiTheme.wrapCardScroll(buildSchedulesListView()), VIEW_LIST);
         schedulesCardPanel.add(UiTheme.wrapCardScroll(buildScheduleFormView()), VIEW_FORM);
         schedulesCards.show(schedulesCardPanel, VIEW_LIST);
         return schedulesCardPanel;
@@ -237,7 +239,7 @@ public class HorariosFrame extends JFrame {
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(schedulesTable), BorderLayout.CENTER);
+        inner.add(UiTheme.wrapTableFullHeight(schedulesTable), BorderLayout.CENTER);
         listCard.add(inner, BorderLayout.CENTER);
         return listCard;
     }
@@ -369,7 +371,7 @@ public class HorariosFrame extends JFrame {
     private JPanel buildAssignmentsTab() {
         assignmentsCardPanel.setBackground(UiTheme.BG);
         assignmentsCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
-        assignmentsCardPanel.add(buildAssignmentsListView(), VIEW_LIST);
+        assignmentsCardPanel.add(UiTheme.wrapCardScroll(buildAssignmentsListView()), VIEW_LIST);
         assignmentsCardPanel.add(UiTheme.wrapCardScroll(buildAssignFormView()), VIEW_FORM);
         assignmentsCardPanel.add(UiTheme.wrapCardScroll(buildEmployeeFormView()), VIEW_EMP_FORM);
         assignmentsCards.show(assignmentsCardPanel, VIEW_LIST);
@@ -399,7 +401,7 @@ public class HorariosFrame extends JFrame {
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(assignmentsTable), BorderLayout.CENTER);
+        inner.add(UiTheme.wrapTableFullHeight(assignmentsTable), BorderLayout.CENTER);
         card.add(inner, BorderLayout.CENTER);
         return card;
     }
@@ -496,7 +498,7 @@ public class HorariosFrame extends JFrame {
     private JPanel buildExceptionsTab() {
         exceptionsCardPanel.setBackground(UiTheme.BG);
         exceptionsCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
-        exceptionsCardPanel.add(buildExceptionsListView(), VIEW_LIST);
+        exceptionsCardPanel.add(UiTheme.wrapCardScroll(buildExceptionsListView()), VIEW_LIST);
         exceptionsCardPanel.add(UiTheme.wrapCardScroll(buildExceptionFormView()), VIEW_FORM);
         exceptionsCards.show(exceptionsCardPanel, VIEW_LIST);
         return exceptionsCardPanel;
@@ -526,7 +528,7 @@ public class HorariosFrame extends JFrame {
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(exceptionsTable), BorderLayout.CENTER);
+        inner.add(UiTheme.wrapTableFullHeight(exceptionsTable), BorderLayout.CENTER);
         listCard.add(inner, BorderLayout.CENTER);
         return listCard;
     }
@@ -597,7 +599,7 @@ public class HorariosFrame extends JFrame {
     private JPanel buildHolidaysTab() {
         holidaysCardPanel.setBackground(UiTheme.BG);
         holidaysCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
-        holidaysCardPanel.add(buildHolidaysListView(), VIEW_LIST);
+        holidaysCardPanel.add(UiTheme.wrapCardScroll(buildHolidaysListView()), VIEW_LIST);
         holidaysCardPanel.add(UiTheme.wrapCardScroll(buildHolidayFormView()), VIEW_FORM);
         holidaysCards.show(holidaysCardPanel, VIEW_LIST);
         return holidaysCardPanel;
@@ -626,7 +628,7 @@ public class HorariosFrame extends JFrame {
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(holidaysTable), BorderLayout.CENTER);
+        inner.add(UiTheme.wrapTableFullHeight(holidaysTable), BorderLayout.CENTER);
         listCard.add(inner, BorderLayout.CENTER);
         return listCard;
     }
@@ -1019,6 +1021,40 @@ public class HorariosFrame extends JFrame {
         ), this::applyAllData);
     }
 
+    private void refreshSilentlyAsync() {
+        if (editingScheduleId != null) {
+            return;
+        }
+        new SwingWorker<AllData, Void>() {
+            @Override
+            protected AllData doInBackground() {
+                return new AllData(
+                        gateway.checkHealth(),
+                        gateway.listEmployees(),
+                        gateway.listSchedules(),
+                        gateway.listAssignments(null),
+                        gateway.listShiftExceptions(null),
+                        gateway.listHolidays()
+                );
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    applyAllData(get());
+                } catch (Exception ignored) {
+                    headerPanel.setHealthOffline();
+                }
+            }
+        }.execute();
+    }
+
+    @Override
+    public void dispose() {
+        autoSyncTimer.stop();
+        super.dispose();
+    }
+
     public void loadInitialDataSync() {
         AllData data = new AllData(
                 gateway.checkHealth(),
@@ -1040,21 +1076,39 @@ public class HorariosFrame extends JFrame {
         employeeMap = new HashMap<>();
         scheduleMap = new HashMap<>();
 
+        Object prevAsnEmp = asnEmployeeCombo.getSelectedItem();
+        String prevAsnEmpId = prevAsnEmp instanceof EmployeeItem ei ? ei.employee().id() : null;
+        Object prevExcEmp = excEmployeeCombo.getSelectedItem();
+        String prevExcEmpId = prevExcEmp instanceof EmployeeItem ei ? ei.employee().id() : null;
+        Object prevAsnSch = asnScheduleCombo.getSelectedItem();
+        String prevAsnSchId = prevAsnSch instanceof ScheduleItem si ? si.schedule().id() : null;
+
         DefaultComboBoxModel<EmployeeItem> empModel1 = new DefaultComboBoxModel<>();
         DefaultComboBoxModel<EmployeeItem> empModel2 = new DefaultComboBoxModel<>();
+        EmployeeItem selAsnEmp = null;
+        EmployeeItem selExcEmp = null;
         for (Employee e : employees) {
             employeeMap.put(e.id(), e);
-            empModel1.addElement(new EmployeeItem(e));
-            empModel2.addElement(new EmployeeItem(e));
+            EmployeeItem item1 = new EmployeeItem(e);
+            EmployeeItem item2 = new EmployeeItem(e);
+            empModel1.addElement(item1);
+            empModel2.addElement(item2);
+            if (e.id().equals(prevAsnEmpId)) selAsnEmp = item1;
+            if (e.id().equals(prevExcEmpId)) selExcEmp = item2;
         }
         asnEmployeeCombo.setModel(empModel1);
+        if (selAsnEmp != null) asnEmployeeCombo.setSelectedItem(selAsnEmp);
         excEmployeeCombo.setModel(empModel2);
+        if (selExcEmp != null) excEmployeeCombo.setSelectedItem(selExcEmp);
 
         DefaultComboBoxModel<ScheduleItem> schModel = new DefaultComboBoxModel<>();
+        ScheduleItem selAsnSch = null;
         schedulesTableModel.setRowCount(0);
         for (Schedule s : schedules) {
             scheduleMap.put(s.id(), s);
-            schModel.addElement(new ScheduleItem(s));
+            ScheduleItem sItem = new ScheduleItem(s);
+            schModel.addElement(sItem);
+            if (s.id().equals(prevAsnSchId)) selAsnSch = sItem;
             schedulesTableModel.addRow(new Object[]{
                     s.code(),
                     s.name(),
@@ -1066,6 +1120,7 @@ public class HorariosFrame extends JFrame {
             });
         }
         asnScheduleCombo.setModel(schModel);
+        if (selAsnSch != null) asnScheduleCombo.setSelectedItem(selAsnSch);
 
         assignmentsModel.setRowCount(0);
         for (ScheduleAssignment a : data.assignments()) {
