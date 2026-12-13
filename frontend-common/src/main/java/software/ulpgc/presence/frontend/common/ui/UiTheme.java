@@ -242,20 +242,26 @@ public final class UiTheme {
                 table,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED
-        );
+        ) {
+            @Override
+            public Dimension getPreferredSize() {
+                int rows = Math.max(1, table.getRowCount());
+                int headerH = table.getTableHeader() != null
+                        ? Math.max(36, table.getTableHeader().getPreferredSize().height)
+                        : 36;
+                int rowH = Math.max(32, table.getRowHeight());
+                int hBar = 16;
+                int totalH = headerH + (rows * rowH) + hBar + 8;
+                Dimension base = super.getPreferredSize();
+                return new Dimension(Math.max(200, base.width), totalH);
+            }
+        };
         scroll.setBorder(new LineBorder(BORDER, 1, true));
         scroll.setOpaque(false);
         scroll.getViewport().setBackground(SURFACE);
         scroll.setWheelScrollingEnabled(false);
 
-        Runnable syncHeight = () -> {
-            int rows = Math.max(1, table.getRowCount());
-            int headerH = table.getTableHeader() != null ? Math.max(36, table.getTableHeader().getPreferredSize().height) : 36;
-            int rowH = Math.max(32, table.getRowHeight());
-            int hBar = 14;
-            int totalH = headerH + (rows * rowH) + hBar + 6;
-            scroll.setPreferredSize(new Dimension(200, totalH));
-            scroll.setMinimumSize(new Dimension(120, Math.min(totalH, 160)));
+        Runnable revalidateTree = () -> {
             scroll.revalidate();
             Container parent = scroll.getParent();
             while (parent != null) {
@@ -264,8 +270,13 @@ public final class UiTheme {
             }
         };
 
-        table.getModel().addTableModelListener(e -> SwingUtilities.invokeLater(syncHeight));
-        syncHeight.run();
+        table.getModel().addTableModelListener(e -> {
+            if (SwingUtilities.isEventDispatchThread()) {
+                revalidateTree.run();
+            } else {
+                SwingUtilities.invokeLater(revalidateTree);
+            }
+        });
 
         scroll.addMouseWheelListener(e -> {
             Container parent = scroll.getParent();
