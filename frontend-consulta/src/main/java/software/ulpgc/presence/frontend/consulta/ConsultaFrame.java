@@ -45,7 +45,7 @@ public class ConsultaFrame extends JFrame {
     private final JLabel kpiBoardAbsent = new JLabel("0");
     private final DefaultTableModel boardModel = readOnlyModel(
             "Empleado", "Centro", "Horario / Tipo", "Estado", "Tramos esperados", "Trabajado / Esperado", "Desviación", "Incidencias");
-    private final JTable boardTable = new JTable(boardModel);
+    private final JTable boardTable = new ResponsiveTable(boardModel);
 
     // Tab 2: Periodo
     private final JComboBox<EmployeeItem> periodEmployeeCombo = new JComboBox<>();
@@ -57,7 +57,7 @@ public class ConsultaFrame extends JFrame {
     private final JLabel kpiPeriodGuards = new JLabel("0 / 0");
     private final DefaultTableModel periodModel = readOnlyModel(
             "Fecha", "Estado", "Regla de dominio", "Fichajes", "Esperado", "Trabajado", "Desviación", "Detalles / Alertas");
-    private final JTable periodTable = new JTable(periodModel);
+    private final JTable periodTable = new ResponsiveTable(periodModel);
 
     // Tab 3: Incidencias
     private final JComboBox<EmployeeFilterItem> incEmployeeCombo = new JComboBox<>();
@@ -69,12 +69,12 @@ public class ConsultaFrame extends JFrame {
             new String[]{"ALL", "OPEN", "JUSTIFIED", "RESOLVED"});
     private final DefaultTableModel incidentsModel = readOnlyModel(
             "ID", "Fecha", "Empleado", "Tipo", "Estado", "Descripción", "Desviación", "Justificación / Responsable");
-    private final JTable incidentsTable = new JTable(incidentsModel);
+    private final JTable incidentsTable = new ResponsiveTable(incidentsModel);
 
     // Tab 4: Auditoría
     private final DefaultTableModel auditModel = readOnlyModel(
             "Marca temporal", "Actor", "Acción", "Entidad", "ID", "Detalle");
-    private final JTable auditTable = new JTable(auditModel);
+    private final JTable auditTable = new ResponsiveTable(auditModel);
 
     public ConsultaFrame(PresenceGateway gateway) {
         super("App 2 · Consulta de Presencia e Incidencias — Control de Presencia");
@@ -91,9 +91,7 @@ public class ConsultaFrame extends JFrame {
         );
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1340, 820);
-        setMinimumSize(new Dimension(1100, 700));
-        setLocationRelativeTo(null);
+        UiTheme.applyResponsiveWindowBounds(this, 1340, 820, 860, 640);
 
         buildLayout();
         refreshAllAsync();
@@ -110,8 +108,9 @@ public class ConsultaFrame extends JFrame {
         content.add(feedbackBanner, BorderLayout.NORTH);
 
         tabs.setFont(UiTheme.FONT_BOLD);
+        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.addTab("Tablero de Presencia", buildBoardTab());
-        tabs.addTab("Resumen por Persona y Periodo", buildPeriodTab());
+        tabs.addTab("Persona y Periodo", buildPeriodTab());
         tabs.addTab("Incidencias y Justificaciones", buildIncidentsTab());
         tabs.addTab("Trazabilidad y Auditoría", buildAuditTab());
 
@@ -132,9 +131,9 @@ public class ConsultaFrame extends JFrame {
         panel.setBorder(new EmptyBorder(14, 4, 4, 4));
 
         // Barra superior de filtros
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        JPanel controls = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 6));
         controls.setBackground(UiTheme.SURFACE);
-        controls.setBorder(UiTheme.cardBorder(10));
+        controls.setBorder(UiTheme.cardBorder(8));
         controls.add(UiTheme.fieldLabel("Fecha:"));
         boardDateField.setFont(UiTheme.FONT_MONO);
         controls.add(boardDateField);
@@ -166,14 +165,7 @@ public class ConsultaFrame extends JFrame {
         // Tabla
         UiTheme.styleTable(boardTable);
         boardTable.getColumnModel().getColumn(3).setCellRenderer(new BadgeTableCellRenderer());
-        boardTable.getColumnModel().getColumn(0).setPreferredWidth(180);
-        boardTable.getColumnModel().getColumn(1).setPreferredWidth(150);
-        boardTable.getColumnModel().getColumn(2).setPreferredWidth(210);
-        boardTable.getColumnModel().getColumn(3).setPreferredWidth(120);
-        boardTable.getColumnModel().getColumn(4).setPreferredWidth(210);
-        boardTable.getColumnModel().getColumn(5).setPreferredWidth(120);
-        boardTable.getColumnModel().getColumn(6).setPreferredWidth(90);
-        boardTable.getColumnModel().getColumn(7).setPreferredWidth(110);
+        UiTheme.configureColumnWidths(boardTable, 195, 155, 225, 130, 220, 140, 95, 115);
         boardTable.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -196,9 +188,9 @@ public class ConsultaFrame extends JFrame {
         panel.setBackground(UiTheme.BG);
         panel.setBorder(new EmptyBorder(14, 4, 4, 4));
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 6));
+        JPanel controls = new JPanel(new WrapLayout(FlowLayout.LEFT, 10, 6));
         controls.setBackground(UiTheme.SURFACE);
-        controls.setBorder(UiTheme.cardBorder(10));
+        controls.setBorder(UiTheme.cardBorder(8));
         controls.add(UiTheme.fieldLabel("Empleado:"));
         periodEmployeeCombo.setPreferredSize(new Dimension(280, 32));
         controls.add(periodEmployeeCombo);
@@ -235,6 +227,7 @@ public class ConsultaFrame extends JFrame {
 
         UiTheme.styleTable(periodTable);
         periodTable.getColumnModel().getColumn(1).setCellRenderer(new BadgeTableCellRenderer());
+        UiTheme.configureColumnWidths(periodTable, 95, 125, 175, 175, 90, 95, 95, 260);
         JPanel tableCard = UiTheme.createCard("Desglose diario del periodo", "Cálculo de horas, desviaciones, salientes de guardia y cobertura en festivos");
         tableCard.add(new JScrollPane(periodTable), BorderLayout.CENTER);
 
@@ -248,9 +241,9 @@ public class ConsultaFrame extends JFrame {
         panel.setBackground(UiTheme.BG);
         panel.setBorder(new EmptyBorder(14, 4, 4, 4));
 
-        JPanel controls = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        JPanel controls = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 6));
         controls.setBackground(UiTheme.SURFACE);
-        controls.setBorder(UiTheme.cardBorder(10));
+        controls.setBorder(UiTheme.cardBorder(8));
         controls.add(UiTheme.fieldLabel("Empleado:"));
         incEmployeeCombo.setPreferredSize(new Dimension(210, 30));
         controls.add(incEmployeeCombo);
@@ -272,7 +265,7 @@ public class ConsultaFrame extends JFrame {
         controls.add(btnFilter);
 
         // Barra de acciones (Justificar / Resolver)
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
+        JPanel actions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
         actions.setOpaque(false);
         JButton btnJustify = UiTheme.primaryButton("Justificar incidencia seleccionada", UiTheme.ACCENT_CONSULTA);
         btnJustify.addActionListener(e -> handleIncidentAction(false));
@@ -283,14 +276,7 @@ public class ConsultaFrame extends JFrame {
 
         UiTheme.styleTable(incidentsTable);
         incidentsTable.getColumnModel().getColumn(4).setCellRenderer(new BadgeTableCellRenderer());
-        incidentsTable.getColumnModel().getColumn(0).setPreferredWidth(105);
-        incidentsTable.getColumnModel().getColumn(1).setPreferredWidth(90);
-        incidentsTable.getColumnModel().getColumn(2).setPreferredWidth(180);
-        incidentsTable.getColumnModel().getColumn(3).setPreferredWidth(120);
-        incidentsTable.getColumnModel().getColumn(4).setPreferredWidth(95);
-        incidentsTable.getColumnModel().getColumn(5).setPreferredWidth(270);
-        incidentsTable.getColumnModel().getColumn(6).setPreferredWidth(80);
-        incidentsTable.getColumnModel().getColumn(7).setPreferredWidth(200);
+        UiTheme.configureColumnWidths(incidentsTable, 110, 95, 195, 130, 105, 280, 90, 200);
 
         JPanel tableCard = UiTheme.createCard(
                 "Gestión de incidencias y justificaciones auditables",
@@ -313,12 +299,7 @@ public class ConsultaFrame extends JFrame {
         panel.setBorder(new EmptyBorder(14, 4, 4, 4));
 
         UiTheme.styleTable(auditTable);
-        auditTable.getColumnModel().getColumn(0).setPreferredWidth(145);
-        auditTable.getColumnModel().getColumn(1).setPreferredWidth(125);
-        auditTable.getColumnModel().getColumn(2).setPreferredWidth(160);
-        auditTable.getColumnModel().getColumn(3).setPreferredWidth(130);
-        auditTable.getColumnModel().getColumn(4).setPreferredWidth(115);
-        auditTable.getColumnModel().getColumn(5).setPreferredWidth(390);
+        UiTheme.configureColumnWidths(auditTable, 150, 130, 165, 135, 120, 400);
 
         JPanel card = UiTheme.createCard(
                 "Registro de auditoría y trazabilidad",

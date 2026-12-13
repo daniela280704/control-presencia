@@ -78,9 +78,7 @@ public class FichajeFrame extends JFrame {
         );
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1280, 800);
-        setMinimumSize(new Dimension(1060, 700));
-        setLocationRelativeTo(null);
+        UiTheme.applyResponsiveWindowBounds(this, 1280, 800, 860, 640);
 
         buildLayout();
         this.clockTimer = new Timer(1000, e -> updateClockDisplay());
@@ -95,24 +93,27 @@ public class FichajeFrame extends JFrame {
         root.setBackground(UiTheme.BG);
         root.add(headerPanel, BorderLayout.NORTH);
 
-        JPanel content = new JPanel(new BorderLayout(0, 14));
+        JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setOpaque(false);
-        content.setBorder(new EmptyBorder(16, 20, 18, 20));
+        content.setBorder(new EmptyBorder(14, 16, 16, 16));
         content.add(feedbackBanner, BorderLayout.NORTH);
 
-        JPanel body = new JPanel(new BorderLayout(18, 0));
-        body.setOpaque(false);
-        body.add(buildKioskPanel(), BorderLayout.WEST);
-        body.add(buildRightColumn(), BorderLayout.CENTER);
+        JSplitPane split = UiTheme.createHorizontalSplit(
+                UiTheme.wrapCardScroll(buildKioskPanel()),
+                buildRightColumn(),
+                385,
+                0.34
+        );
 
-        content.add(body, BorderLayout.CENTER);
+        content.add(split, BorderLayout.CENTER);
         root.add(content, BorderLayout.CENTER);
         setContentPane(root);
     }
 
     private JPanel buildKioskPanel() {
         JPanel card = UiTheme.createCard(null, null);
-        card.setPreferredSize(new Dimension(420, 620));
+        card.setPreferredSize(new Dimension(365, 585));
+        card.setMinimumSize(new Dimension(320, 520));
         card.setBorder(new CompoundBorder(
                 new LineBorder(UiTheme.ACCENT_FICHAJE, 2, true),
                 new EmptyBorder(16, 16, 16, 16)
@@ -247,7 +248,7 @@ public class FichajeFrame extends JFrame {
         statusBadgeLabel.setBorder(new EmptyBorder(5, 14, 5, 14));
         applyStatusBadgeStyle(null);
 
-        topRow.add(summaryHeaderLabel, BorderLayout.WEST);
+        topRow.add(summaryHeaderLabel, BorderLayout.CENTER);
         topRow.add(statusBadgeLabel, BorderLayout.EAST);
 
         JPanel metrics = new JPanel(new GridLayout(2, 2, 10, 10));
@@ -308,17 +309,12 @@ public class FichajeFrame extends JFrame {
 
         // Card 2: Últimos fichajes
         JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Registro persistente trazable (SQLite + log diario append-only)");
-        JTable table = new JTable(recentEventsModel);
+        JTable table = new ResponsiveTable(recentEventsModel);
         UiTheme.styleTable(table);
         table.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        table.getColumnModel().getColumn(0).setPreferredWidth(130);
-        table.getColumnModel().getColumn(1).setPreferredWidth(190);
-        table.getColumnModel().getColumn(2).setPreferredWidth(85);
-        table.getColumnModel().getColumn(3).setPreferredWidth(85);
-        table.getColumnModel().getColumn(4).setPreferredWidth(150);
-        table.getColumnModel().getColumn(5).setPreferredWidth(190);
+        UiTheme.configureColumnWidths(table, 130, 195, 75, 85, 155, 200);
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(600, 230));
+        scroll.setPreferredSize(new Dimension(460, 220));
         tableCard.add(scroll, BorderLayout.CENTER);
 
         col.add(stateCard, BorderLayout.NORTH);
