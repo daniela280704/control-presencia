@@ -10,12 +10,18 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 
 public class HorariosFrame extends JFrame {
+
+    private static final String VIEW_LIST = "LIST";
+    private static final String VIEW_FORM = "FORM";
+    private static final String VIEW_EMP_FORM = "EMP_FORM";
 
     private final PresenceGateway gateway;
     private final CommandBus commandBus;
@@ -32,7 +38,9 @@ public class HorariosFrame extends JFrame {
     private Map<String, Schedule> scheduleMap = new HashMap<>();
     private String editingScheduleId = null;
 
-    // Tab 1: Horarios
+    // Tab 1: Horarios (vistas separadas Listado / Formulario)
+    private final CardLayout schedulesCards = new CardLayout();
+    private final JPanel schedulesCardPanel = new JPanel(schedulesCards);
     private final JLabel formTitleLabel = new JLabel("Definir nuevo horario");
     private final Map<ScheduleType, JButton> presetButtons = new EnumMap<>(ScheduleType.class);
     private final JTextField schCodeField = new JTextField();
@@ -52,13 +60,13 @@ public class HorariosFrame extends JFrame {
     };
     private final JTable slotsTable = new JTable(slotsModel);
     private final JButton btnSaveSchedule = UiTheme.primaryButton("Guardar horario", UiTheme.ACCENT_HORARIOS);
-    private final JButton btnCancelEdit = UiTheme.outlineButton("Cancelar edición");
-
     private final DefaultTableModel schedulesTableModel = readOnlyModel(
             "Código", "Nombre", "Tipo", "Centro", "Días", "Cortesía", "Tramos horarios");
     private final JTable schedulesTable = new ResponsiveTable(schedulesTableModel);
 
-    // Tab 2: Empleados y Asignaciones
+    // Tab 2: Empleados y Asignaciones (vistas separadas)
+    private final CardLayout assignmentsCards = new CardLayout();
+    private final JPanel assignmentsCardPanel = new JPanel(assignmentsCards);
     private final JComboBox<EmployeeItem> asnEmployeeCombo = new JComboBox<>();
     private final JComboBox<ScheduleItem> asnScheduleCombo = new JComboBox<>();
     private final JTextField asnStartField = new JTextField(LocalDate.now().toString());
@@ -74,7 +82,9 @@ public class HorariosFrame extends JFrame {
             "ID", "Empleado", "Horario", "Desde", "Hasta", "Notas");
     private final JTable assignmentsTable = new ResponsiveTable(assignmentsModel);
 
-    // Tab 3: Guardias y excepciones
+    // Tab 3: Guardias y Excepciones (vistas separadas)
+    private final CardLayout exceptionsCards = new CardLayout();
+    private final JPanel exceptionsCardPanel = new JPanel(exceptionsCards);
     private final JComboBox<EmployeeItem> excEmployeeCombo = new JComboBox<>();
     private final JTextField excDateField = new JTextField(LocalDate.now().toString());
     private final JComboBox<ShiftExceptionType> excTypeCombo = new JComboBox<>(ShiftExceptionType.values());
@@ -87,7 +97,9 @@ public class HorariosFrame extends JFrame {
             "Fecha", "Empleado", "Tipo", "Tramo específico", "Motivo");
     private final JTable exceptionsTable = new ResponsiveTable(exceptionsModel);
 
-    // Tab 4: Festivos
+    // Tab 4: Festivos (vistas separadas)
+    private final CardLayout holidaysCards = new CardLayout();
+    private final JPanel holidaysCardPanel = new JPanel(holidaysCards);
     private final JTextField holDateField = new JTextField(LocalDate.now().plusDays(14).toString());
     private final JTextField holNameField = new JTextField();
     private final JComboBox<String> holCenterCombo = new JComboBox<>(
@@ -110,7 +122,7 @@ public class HorariosFrame extends JFrame {
         );
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        UiTheme.applyResponsiveWindowBounds(this, 1340, 830, 880, 650);
+        UiTheme.applyResponsiveWindowBounds(this, 1180, 780, 640, 600);
 
         buildLayout();
         applyPreset(ScheduleType.CONTINUOUS);
@@ -124,7 +136,7 @@ public class HorariosFrame extends JFrame {
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setOpaque(false);
-        content.setBorder(new EmptyBorder(14, 20, 18, 20));
+        content.setBorder(new EmptyBorder(14, 18, 16, 18));
         content.add(feedbackBanner, BorderLayout.NORTH);
 
         tabs.setFont(UiTheme.FONT_BOLD);
@@ -139,22 +151,83 @@ public class HorariosFrame extends JFrame {
         setContentPane(root);
     }
 
-    private JPanel buildSchedulesTab() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(UiTheme.BG);
-        panel.setBorder(new EmptyBorder(12, 4, 4, 4));
+    // ==================== TAB 1: HORARIOS ====================
 
-        // Izquierda: formulario de creación/edición
-        JPanel formCard = new JPanel(new BorderLayout(0, 10));
+    private JPanel buildSchedulesTab() {
+        schedulesCardPanel.setBackground(UiTheme.BG);
+        schedulesCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
+        schedulesCardPanel.add(buildSchedulesListView(), VIEW_LIST);
+        schedulesCardPanel.add(UiTheme.wrapCardScroll(buildScheduleFormView()), VIEW_FORM);
+        schedulesCards.show(schedulesCardPanel, VIEW_LIST);
+        return schedulesCardPanel;
+    }
+
+    private JPanel buildSchedulesListView() {
+        JPanel listCard = UiTheme.createCard(
+                "Horarios configurados",
+                "Selecciona un horario para editarlo o eliminarlo, o pulsa Nuevo horario para crear uno"
+        );
+
+        JPanel actions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        actions.setOpaque(false);
+
+        JButton btnNew = UiTheme.primaryButton("+ Nuevo horario", UiTheme.ACCENT_HORARIOS);
+        btnNew.addActionListener(e -> {
+            setEditMode(null);
+            applyPreset(ScheduleType.CONTINUOUS);
+            schedulesCards.show(schedulesCardPanel, VIEW_FORM);
+        });
+
+        JButton btnEdit = UiTheme.outlineButton("Editar");
+        btnEdit.addActionListener(e -> editSelectedSchedule());
+
+        JButton btnDelete = UiTheme.dangerButton("Eliminar");
+        btnDelete.addActionListener(e -> deleteSelectedSchedule());
+
+        actions.add(btnNew);
+        actions.add(btnEdit);
+        actions.add(btnDelete);
+
+        UiTheme.styleTable(schedulesTable);
+        schedulesTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
+        UiTheme.configureColumnWidths(schedulesTable, 120, 220, 135, 165, 160, 80, 320);
+        schedulesTable.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    editSelectedSchedule();
+                }
+            }
+        });
+
+        JPanel inner = new JPanel(new BorderLayout(0, 10));
+        inner.setOpaque(false);
+        inner.add(actions, BorderLayout.NORTH);
+        inner.add(new JScrollPane(schedulesTable), BorderLayout.CENTER);
+        listCard.add(inner, BorderLayout.CENTER);
+        return listCard;
+    }
+
+    private JPanel buildScheduleFormView() {
+        JPanel formCard = new JPanel(new BorderLayout(0, 12));
         formCard.setBackground(UiTheme.SURFACE);
-        formCard.setBorder(UiTheme.cardBorder(14));
-        formCard.setPreferredSize(new Dimension(410, 610));
-        formCard.setMinimumSize(new Dimension(340, 520));
+        formCard.setBorder(UiTheme.cardBorder(16));
 
         formTitleLabel.setFont(UiTheme.FONT_SECTION);
         formTitleLabel.setForeground(UiTheme.TEXT);
 
-        JPanel presets = new JPanel(new GridLayout(1, 3, 6, 0));
+        JButton btnBack = UiTheme.outlineButton("← Ver horarios configurados");
+        btnBack.addActionListener(e -> {
+            setEditMode(null);
+            schedulesCards.show(schedulesCardPanel, VIEW_LIST);
+        });
+
+        JPanel titleRow = new JPanel(new BorderLayout(8, 0));
+        titleRow.setOpaque(false);
+        titleRow.add(formTitleLabel, BorderLayout.WEST);
+        titleRow.add(btnBack, BorderLayout.EAST);
+
+        JPanel presets = new JPanel(new GridLayout(1, 3, 8, 0));
         presets.setOpaque(false);
         JButton pCont = UiTheme.outlineButton("Oficina");
         pCont.addActionListener(e -> applyPreset(ScheduleType.CONTINUOUS));
@@ -171,9 +244,9 @@ public class HorariosFrame extends JFrame {
 
         schTypeCombo.addActionListener(e -> updatePresetHighlight((ScheduleType) schTypeCombo.getSelectedItem()));
 
-        JPanel formTop = new JPanel(new BorderLayout(0, 8));
+        JPanel formTop = new JPanel(new BorderLayout(0, 10));
         formTop.setOpaque(false);
-        formTop.add(formTitleLabel, BorderLayout.NORTH);
+        formTop.add(titleRow, BorderLayout.NORTH);
         formTop.add(presets, BorderLayout.SOUTH);
 
         JPanel fields = new JPanel(new GridBagLayout());
@@ -193,8 +266,7 @@ public class HorariosFrame extends JFrame {
         g.gridwidth = 2;
         addField(fields, g, 0, 6, "Descripción / Reglas", schDescField);
 
-        // Días laborables
-        JPanel daysPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 2));
+        JPanel daysPanel = new JPanel(new WrapLayout(FlowLayout.LEFT, 6, 2));
         daysPanel.setOpaque(false);
         for (DayOfWeek day : DayOfWeek.values()) {
             JCheckBox cb = new JCheckBox(UiFormatters.dayShortLabel(day), day.getValue() <= 5);
@@ -204,7 +276,6 @@ public class HorariosFrame extends JFrame {
         }
         addField(fields, g, 0, 8, "Días laborables", daysPanel);
 
-        // Tramos
         JPanel slotsBox = new JPanel(new BorderLayout(0, 6));
         slotsBox.setOpaque(false);
         JPanel slotButtons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
@@ -223,13 +294,13 @@ public class HorariosFrame extends JFrame {
 
         JPanel slotHeader = new JPanel(new BorderLayout(8, 0));
         slotHeader.setOpaque(false);
-        slotHeader.add(UiTheme.fieldLabel("Tramos horarios / Turnos"), BorderLayout.WEST);
+        slotHeader.add(UiTheme.fieldLabel("Tramos horarios / Turnos (doble clic para editar)"), BorderLayout.WEST);
         slotHeader.add(slotButtons, BorderLayout.EAST);
 
         slotsTable.setRowHeight(28);
-        slotsTable.setFont(UiTheme.FONT_SMALL);
+        slotsTable.setFont(UiTheme.FONT_BODY);
         JScrollPane slotsScroll = new JScrollPane(slotsTable);
-        slotsScroll.setPreferredSize(new Dimension(380, 96));
+        slotsScroll.setPreferredSize(new Dimension(520, 150));
         slotsBox.add(slotHeader, BorderLayout.NORTH);
         slotsBox.add(slotsScroll, BorderLayout.CENTER);
 
@@ -242,123 +313,202 @@ public class HorariosFrame extends JFrame {
 
         JPanel submitRow = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
         submitRow.setOpaque(false);
-        btnCancelEdit.setVisible(false);
-        btnCancelEdit.addActionListener(e -> {
+        JButton btnCancel = UiTheme.outlineButton("Cancelar");
+        btnCancel.addActionListener(e -> {
             setEditMode(null);
-            applyPreset(ScheduleType.CONTINUOUS);
-            feedbackBanner.showInfo("Edición cancelada.", "Formulario en modo creación.");
+            schedulesCards.show(schedulesCardPanel, VIEW_LIST);
         });
         btnSaveSchedule.addActionListener(e -> submitSchedule());
-        submitRow.add(btnCancelEdit);
+        submitRow.add(btnCancel);
         submitRow.add(btnSaveSchedule);
 
         formCard.add(formTop, BorderLayout.NORTH);
         formCard.add(fields, BorderLayout.CENTER);
         formCard.add(submitRow, BorderLayout.SOUTH);
-
-        // Derecha: tabla de horarios configurados con Editar (PUT) y Eliminar (DELETE)
-        JPanel listCard = UiTheme.createCard(
-                "Horarios configurados",
-                "Cada tipo delega su cómputo a una regla explícita en el dominio (Continuous / Split / ShiftGuard)"
-        );
-        JPanel listActions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
-        listActions.setOpaque(false);
-        JButton btnEdit = UiTheme.primaryButton("Editar (GET/PUT)", UiTheme.ACCENT_HORARIOS);
-        btnEdit.addActionListener(e -> editSelectedSchedule());
-        JButton btnDelete = UiTheme.dangerButton("Eliminar (DELETE)");
-        btnDelete.addActionListener(e -> deleteSelectedSchedule());
-        listActions.add(btnEdit);
-        listActions.add(btnDelete);
-
-        UiTheme.styleTable(schedulesTable);
-        schedulesTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        UiTheme.configureColumnWidths(schedulesTable, 105, 200, 130, 155, 145, 75, 290);
-
-        JPanel listInner = new JPanel(new BorderLayout(0, 10));
-        listInner.setOpaque(false);
-        listInner.add(listActions, BorderLayout.NORTH);
-        listInner.add(new JScrollPane(schedulesTable), BorderLayout.CENTER);
-        listCard.add(listInner, BorderLayout.CENTER);
-
-        JSplitPane split = UiTheme.createHorizontalSplit(
-                UiTheme.wrapCardScroll(formCard),
-                listCard,
-                420,
-                0.35
-        );
-        panel.add(split, BorderLayout.CENTER);
-        return panel;
+        return formCard;
     }
 
+    // ==================== TAB 2: EMPLEADOS Y ASIGNACIONES ====================
+
     private JPanel buildAssignmentsTab() {
-        JPanel panel = new JPanel(new BorderLayout(0, 14));
-        panel.setBackground(UiTheme.BG);
-        panel.setBorder(new EmptyBorder(14, 4, 4, 4));
+        assignmentsCardPanel.setBackground(UiTheme.BG);
+        assignmentsCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
+        assignmentsCardPanel.add(buildAssignmentsListView(), VIEW_LIST);
+        assignmentsCardPanel.add(UiTheme.wrapCardScroll(buildAssignFormView()), VIEW_FORM);
+        assignmentsCardPanel.add(UiTheme.wrapCardScroll(buildEmployeeFormView()), VIEW_EMP_FORM);
+        assignmentsCards.show(assignmentsCardPanel, VIEW_LIST);
+        return assignmentsCardPanel;
+    }
 
-        JPanel topForms = new JPanel(new GridLayout(1, 2, 16, 0));
-        topForms.setOpaque(false);
+    private JPanel buildAssignmentsListView() {
+        JPanel card = UiTheme.createCard(
+                "Asignaciones activas registradas",
+                "Asigna un horario a una persona por periodo o registra nuevos empleados de prueba"
+        );
+        JPanel actions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        actions.setOpaque(false);
 
-        // Formulario Asignación
-        JPanel asnCard = UiTheme.createCard("Asignar horario a persona por periodo", "Define la vigencia [inicio, fin] sobre un empleado");
-        JPanel asnGrid = new JPanel(new GridBagLayout());
-        asnGrid.setOpaque(false);
+        JButton btnNewAssign = UiTheme.primaryButton("+ Asignar horario", UiTheme.ACCENT_HORARIOS);
+        btnNewAssign.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_FORM));
+
+        JButton btnNewEmp = UiTheme.outlineButton("+ Alta de empleado de prueba");
+        btnNewEmp.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_EMP_FORM));
+
+        actions.add(btnNewAssign);
+        actions.add(btnNewEmp);
+
+        UiTheme.styleTable(assignmentsTable);
+        UiTheme.configureColumnWidths(assignmentsTable, 115, 220, 220, 100, 100, 240);
+
+        JPanel inner = new JPanel(new BorderLayout(0, 10));
+        inner.setOpaque(false);
+        inner.add(actions, BorderLayout.NORTH);
+        inner.add(new JScrollPane(assignmentsTable), BorderLayout.CENTER);
+        card.add(inner, BorderLayout.CENTER);
+        return card;
+    }
+
+    private JPanel buildAssignFormView() {
+        JPanel card = new JPanel(new BorderLayout(0, 12));
+        card.setBackground(UiTheme.SURFACE);
+        card.setBorder(UiTheme.cardBorder(16));
+
+        JPanel top = new JPanel(new BorderLayout(8, 0));
+        top.setOpaque(false);
+        JLabel title = new JLabel("Asignar horario a persona por periodo");
+        title.setFont(UiTheme.FONT_SECTION);
+        JButton back = UiTheme.outlineButton("← Ver asignaciones");
+        back.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_LIST));
+        top.add(title, BorderLayout.WEST);
+        top.add(back, BorderLayout.EAST);
+
+        JPanel grid = new JPanel(new GridBagLayout());
+        grid.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
         g.fill = GridBagConstraints.HORIZONTAL;
         g.insets = new Insets(4, 4, 4, 4);
         g.weightx = 0.5;
         g.gridwidth = 2;
-        addField(asnGrid, g, 0, 0, "Empleado", asnEmployeeCombo);
-        addField(asnGrid, g, 0, 2, "Horario", asnScheduleCombo);
+        addField(grid, g, 0, 0, "Empleado", asnEmployeeCombo);
+        addField(grid, g, 0, 2, "Horario", asnScheduleCombo);
         g.gridwidth = 1;
-        addField(asnGrid, g, 0, 4, "Fecha inicio (YYYY-MM-DD)", asnStartField);
-        addField(asnGrid, g, 1, 4, "Fecha fin (YYYY-MM-DD)", asnEndField);
+        addField(grid, g, 0, 4, "Fecha inicio (YYYY-MM-DD)", asnStartField);
+        addField(grid, g, 1, 4, "Fecha fin (YYYY-MM-DD)", asnEndField);
         g.gridwidth = 2;
-        addField(asnGrid, g, 0, 6, "Observaciones", asnNotesField);
-        JButton btnAssign = UiTheme.primaryButton("Asignar horario", UiTheme.ACCENT_HORARIOS);
+        addField(grid, g, 0, 6, "Observaciones", asnNotesField);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footer.setOpaque(false);
+        JButton btnCancel = UiTheme.outlineButton("Cancelar");
+        btnCancel.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_LIST));
+        JButton btnAssign = UiTheme.primaryButton("Guardar asignación", UiTheme.ACCENT_HORARIOS);
         btnAssign.addActionListener(e -> submitAssignment());
-        asnCard.add(asnGrid, BorderLayout.CENTER);
-        asnCard.add(btnAssign, BorderLayout.SOUTH);
+        footer.add(btnCancel);
+        footer.add(btnAssign);
 
-        // Formulario Empleado
-        JPanel empCard = UiTheme.createCard("Alta de empleado de prueba", "Usar únicamente identidades ficticias (Demo)");
-        JPanel empGrid = new JPanel(new GridBagLayout());
-        empGrid.setOpaque(false);
-        GridBagConstraints g2 = new GridBagConstraints();
-        g2.fill = GridBagConstraints.HORIZONTAL;
-        g2.insets = new Insets(4, 4, 4, 4);
-        g2.weightx = 0.5;
-        addField(empGrid, g2, 0, 0, "Código", empCodeField);
-        addField(empGrid, g2, 1, 0, "Centro de trabajo", empCenterCombo);
-        g2.gridwidth = 2;
-        addField(empGrid, g2, 0, 2, "Nombre ficticio", empNameField);
-        g2.gridwidth = 1;
-        addField(empGrid, g2, 0, 4, "Departamento", empDeptField);
-        addField(empGrid, g2, 1, 4, "Rol / Puesto", empRoleField);
-        JButton btnCreateEmp = UiTheme.primaryButton("Registrar empleado", UiTheme.ACCENT_HORARIOS);
-        btnCreateEmp.addActionListener(e -> submitEmployee());
-        empCard.add(empGrid, BorderLayout.CENTER);
-        empCard.add(btnCreateEmp, BorderLayout.SOUTH);
-
-        topForms.add(asnCard);
-        topForms.add(empCard);
-
-        UiTheme.styleTable(assignmentsTable);
-        UiTheme.configureColumnWidths(assignmentsTable, 110, 210, 210, 95, 95, 220);
-        JPanel tableCard = UiTheme.createCard("Asignaciones activas registradas", null);
-        tableCard.add(new JScrollPane(assignmentsTable), BorderLayout.CENTER);
-
-        panel.add(topForms, BorderLayout.NORTH);
-        panel.add(tableCard, BorderLayout.CENTER);
-        return panel;
+        card.add(top, BorderLayout.NORTH);
+        card.add(grid, BorderLayout.CENTER);
+        card.add(footer, BorderLayout.SOUTH);
+        return card;
     }
 
-    private JPanel buildExceptionsTab() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(UiTheme.BG);
-        panel.setBorder(new EmptyBorder(12, 4, 4, 4));
+    private JPanel buildEmployeeFormView() {
+        JPanel card = new JPanel(new BorderLayout(0, 12));
+        card.setBackground(UiTheme.SURFACE);
+        card.setBorder(UiTheme.cardBorder(16));
 
-        JPanel formCard = UiTheme.createCard("Programar guardia, turno o excepción", "Guardias 24h, turnos nocturnos, permisos o salientes");
-        formCard.setPreferredSize(new Dimension(385, 530));
+        JPanel top = new JPanel(new BorderLayout(8, 0));
+        top.setOpaque(false);
+        JLabel title = new JLabel("Alta de empleado de prueba (sin datos reales)");
+        title.setFont(UiTheme.FONT_SECTION);
+        JButton back = UiTheme.outlineButton("← Ver asignaciones");
+        back.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_LIST));
+        top.add(title, BorderLayout.WEST);
+        top.add(back, BorderLayout.EAST);
+
+        JPanel grid = new JPanel(new GridBagLayout());
+        grid.setOpaque(false);
+        GridBagConstraints g = new GridBagConstraints();
+        g.fill = GridBagConstraints.HORIZONTAL;
+        g.insets = new Insets(4, 4, 4, 4);
+        g.weightx = 0.5;
+        addField(grid, g, 0, 0, "Código", empCodeField);
+        addField(grid, g, 1, 0, "Centro de trabajo", empCenterCombo);
+        g.gridwidth = 2;
+        addField(grid, g, 0, 2, "Nombre ficticio", empNameField);
+        g.gridwidth = 1;
+        addField(grid, g, 0, 4, "Departamento", empDeptField);
+        addField(grid, g, 1, 4, "Rol / Puesto", empRoleField);
+
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footer.setOpaque(false);
+        JButton btnCancel = UiTheme.outlineButton("Cancelar");
+        btnCancel.addActionListener(e -> assignmentsCards.show(assignmentsCardPanel, VIEW_LIST));
+        JButton btnCreateEmp = UiTheme.primaryButton("Registrar empleado", UiTheme.ACCENT_HORARIOS);
+        btnCreateEmp.addActionListener(e -> submitEmployee());
+        footer.add(btnCancel);
+        footer.add(btnCreateEmp);
+
+        card.add(top, BorderLayout.NORTH);
+        card.add(grid, BorderLayout.CENTER);
+        card.add(footer, BorderLayout.SOUTH);
+        return card;
+    }
+
+    // ==================== TAB 3: GUARDIAS Y EXCEPCIONES ====================
+
+    private JPanel buildExceptionsTab() {
+        exceptionsCardPanel.setBackground(UiTheme.BG);
+        exceptionsCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
+        exceptionsCardPanel.add(buildExceptionsListView(), VIEW_LIST);
+        exceptionsCardPanel.add(UiTheme.wrapCardScroll(buildExceptionFormView()), VIEW_FORM);
+        exceptionsCards.show(exceptionsCardPanel, VIEW_LIST);
+        return exceptionsCardPanel;
+    }
+
+    private JPanel buildExceptionsListView() {
+        JPanel listCard = UiTheme.createCard(
+                "Turnos especiales, guardias y excepciones activas",
+                "Gestiona guardias 24h, turnos nocturnos, permisos y descansos post-guardia"
+        );
+        JPanel actions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        actions.setOpaque(false);
+
+        JButton btnNew = UiTheme.primaryButton("+ Programar guardia / excepción", UiTheme.ACCENT_HORARIOS);
+        btnNew.addActionListener(e -> exceptionsCards.show(exceptionsCardPanel, VIEW_FORM));
+
+        JButton btnDel = UiTheme.dangerButton("Eliminar");
+        btnDel.addActionListener(e -> deleteSelectedException());
+
+        actions.add(btnNew);
+        actions.add(btnDel);
+
+        UiTheme.styleTable(exceptionsTable);
+        exceptionsTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
+        UiTheme.configureColumnWidths(exceptionsTable, 100, 210, 130, 220, 240);
+
+        JPanel inner = new JPanel(new BorderLayout(0, 10));
+        inner.setOpaque(false);
+        inner.add(actions, BorderLayout.NORTH);
+        inner.add(new JScrollPane(exceptionsTable), BorderLayout.CENTER);
+        listCard.add(inner, BorderLayout.CENTER);
+        return listCard;
+    }
+
+    private JPanel buildExceptionFormView() {
+        JPanel formCard = new JPanel(new BorderLayout(0, 12));
+        formCard.setBackground(UiTheme.SURFACE);
+        formCard.setBorder(UiTheme.cardBorder(16));
+
+        JPanel top = new JPanel(new BorderLayout(8, 0));
+        top.setOpaque(false);
+        JLabel title = new JLabel("Programar guardia, turno o excepción");
+        title.setFont(UiTheme.FONT_SECTION);
+        JButton back = UiTheme.outlineButton("← Ver listado");
+        back.addActionListener(e -> exceptionsCards.show(exceptionsCardPanel, VIEW_LIST));
+        top.add(title, BorderLayout.WEST);
+        top.add(back, BorderLayout.EAST);
+
         JPanel grid = new JPanel(new GridBagLayout());
         grid.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
@@ -391,38 +541,74 @@ public class HorariosFrame extends JFrame {
             excMidnightCheck.setEnabled(needsSlot);
         });
 
-        JButton btnSaveExc = UiTheme.primaryButton("Registrar guardia / excepción", UiTheme.ACCENT_HORARIOS);
-        btnSaveExc.addActionListener(e -> submitException());
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footer.setOpaque(false);
+        JButton btnCancel = UiTheme.outlineButton("Cancelar");
+        btnCancel.addActionListener(e -> exceptionsCards.show(exceptionsCardPanel, VIEW_LIST));
+        JButton btnSave = UiTheme.primaryButton("Guardar guardia / excepción", UiTheme.ACCENT_HORARIOS);
+        btnSave.addActionListener(e -> submitException());
+        footer.add(btnCancel);
+        footer.add(btnSave);
+
+        formCard.add(top, BorderLayout.NORTH);
         formCard.add(grid, BorderLayout.CENTER);
-        formCard.add(btnSaveExc, BorderLayout.SOUTH);
+        formCard.add(footer, BorderLayout.SOUTH);
+        return formCard;
+    }
 
-        JPanel listCard = UiTheme.createCard("Turnos especiales, guardias y excepciones activas", null);
-        JButton btnDelExc = UiTheme.dangerButton("Eliminar excepción seleccionada");
-        btnDelExc.addActionListener(e -> deleteSelectedException());
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
+    // ==================== TAB 4: FESTIVOS ====================
+
+    private JPanel buildHolidaysTab() {
+        holidaysCardPanel.setBackground(UiTheme.BG);
+        holidaysCardPanel.setBorder(new EmptyBorder(12, 4, 4, 4));
+        holidaysCardPanel.add(buildHolidaysListView(), VIEW_LIST);
+        holidaysCardPanel.add(UiTheme.wrapCardScroll(buildHolidayFormView()), VIEW_FORM);
+        holidaysCards.show(holidaysCardPanel, VIEW_LIST);
+        return holidaysCardPanel;
+    }
+
+    private JPanel buildHolidaysListView() {
+        JPanel listCard = UiTheme.createCard(
+                "Calendario de festivos registrados",
+                "Idea propia: festivos globales o específicos por centro de trabajo"
+        );
+        JPanel actions = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
         actions.setOpaque(false);
-        actions.add(btnDelExc);
 
-        UiTheme.styleTable(exceptionsTable);
-        exceptionsTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        UiTheme.configureColumnWidths(exceptionsTable, 95, 200, 125, 210, 220);
+        JButton btnNew = UiTheme.primaryButton("+ Añadir festivo", UiTheme.ACCENT_HORARIOS);
+        btnNew.addActionListener(e -> holidaysCards.show(holidaysCardPanel, VIEW_FORM));
+
+        JButton btnDel = UiTheme.dangerButton("Eliminar");
+        btnDel.addActionListener(e -> deleteSelectedHoliday());
+
+        actions.add(btnNew);
+        actions.add(btnDel);
+
+        UiTheme.styleTable(holidaysTable);
+        UiTheme.configureColumnWidths(holidaysTable, 110, 260, 200);
+
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
         inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(exceptionsTable), BorderLayout.CENTER);
+        inner.add(new JScrollPane(holidaysTable), BorderLayout.CENTER);
         listCard.add(inner, BorderLayout.CENTER);
-
-        panel.add(UiTheme.createHorizontalSplit(UiTheme.wrapCardScroll(formCard), listCard, 395, 0.34), BorderLayout.CENTER);
-        return panel;
+        return listCard;
     }
 
-    private JPanel buildHolidaysTab() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(UiTheme.BG);
-        panel.setBorder(new EmptyBorder(12, 4, 4, 4));
+    private JPanel buildHolidayFormView() {
+        JPanel formCard = new JPanel(new BorderLayout(0, 12));
+        formCard.setBackground(UiTheme.SURFACE);
+        formCard.setBorder(UiTheme.cardBorder(16));
 
-        JPanel formCard = UiTheme.createCard("Añadir festivo al calendario", "Idea propia: festivos globales o por centro de trabajo");
-        formCard.setPreferredSize(new Dimension(350, 380));
+        JPanel top = new JPanel(new BorderLayout(8, 0));
+        top.setOpaque(false);
+        JLabel title = new JLabel("Añadir festivo al calendario");
+        title.setFont(UiTheme.FONT_SECTION);
+        JButton back = UiTheme.outlineButton("← Ver festivos");
+        back.addActionListener(e -> holidaysCards.show(holidaysCardPanel, VIEW_LIST));
+        top.add(title, BorderLayout.WEST);
+        top.add(back, BorderLayout.EAST);
+
         JPanel grid = new JPanel(new GridBagLayout());
         grid.setOpaque(false);
         GridBagConstraints g = new GridBagConstraints();
@@ -433,28 +619,32 @@ public class HorariosFrame extends JFrame {
         addField(grid, g, 0, 2, "Nombre del festivo", holNameField);
         addField(grid, g, 0, 4, "Ámbito / Centro", holCenterCombo);
 
-        JButton btnSaveHol = UiTheme.primaryButton("Añadir festivo", UiTheme.ACCENT_HORARIOS);
-        btnSaveHol.addActionListener(e -> submitHoliday());
-        formCard.add(grid, BorderLayout.NORTH);
-        formCard.add(btnSaveHol, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        footer.setOpaque(false);
+        JButton btnCancel = UiTheme.outlineButton("Cancelar");
+        btnCancel.addActionListener(e -> holidaysCards.show(holidaysCardPanel, VIEW_LIST));
+        JButton btnSave = UiTheme.primaryButton("Guardar festivo", UiTheme.ACCENT_HORARIOS);
+        btnSave.addActionListener(e -> submitHoliday());
+        footer.add(btnCancel);
+        footer.add(btnSave);
 
-        JPanel listCard = UiTheme.createCard("Calendario de festivos registrados", null);
-        JButton btnDelHol = UiTheme.dangerButton("Eliminar festivo seleccionado");
-        btnDelHol.addActionListener(e -> deleteSelectedHoliday());
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        actions.setOpaque(false);
-        actions.add(btnDelHol);
+        JPanel centerWrap = new JPanel(new BorderLayout());
+        centerWrap.setOpaque(false);
+        centerWrap.add(grid, BorderLayout.NORTH);
+        formCard.add(top, BorderLayout.NORTH);
+        formCard.add(centerWrap, BorderLayout.CENTER);
+        formCard.add(footer, BorderLayout.SOUTH);
+        return formCard;
+    }
 
-        UiTheme.styleTable(holidaysTable);
-        UiTheme.configureColumnWidths(holidaysTable, 100, 240, 180);
-        JPanel inner = new JPanel(new BorderLayout(0, 10));
-        inner.setOpaque(false);
-        inner.add(actions, BorderLayout.NORTH);
-        inner.add(new JScrollPane(holidaysTable), BorderLayout.CENTER);
-        listCard.add(inner, BorderLayout.CENTER);
+    // ==================== HELPERS Y LÓGICA ====================
 
-        panel.add(UiTheme.createHorizontalSplit(UiTheme.wrapCardScroll(formCard), listCard, 365, 0.32), BorderLayout.CENTER);
-        return panel;
+    public void showScheduleFormView() {
+        schedulesCards.show(schedulesCardPanel, VIEW_FORM);
+    }
+
+    public void showScheduleListView() {
+        schedulesCards.show(schedulesCardPanel, VIEW_LIST);
     }
 
     private void addField(JPanel panel, GridBagConstraints base, int col, int row, String label, JComponent comp) {
@@ -532,13 +722,11 @@ public class HorariosFrame extends JFrame {
             editingScheduleId = null;
             formTitleLabel.setText("Definir nuevo horario");
             btnSaveSchedule.setText("Guardar horario");
-            btnCancelEdit.setVisible(false);
             return;
         }
         editingScheduleId = schedule.id();
         formTitleLabel.setText("Editar horario · " + schedule.code());
-        btnSaveSchedule.setText("Actualizar horario (PUT)");
-        btnCancelEdit.setVisible(true);
+        btnSaveSchedule.setText("Guardar cambios");
 
         schCodeField.setText(schedule.code());
         schTypeCombo.setSelectedItem(schedule.type());
@@ -597,12 +785,12 @@ public class HorariosFrame extends JFrame {
                     ? gateway.updateSchedule(targetEditId, payload)
                     : gateway.createSchedule(payload);
             SwingUtilities.invokeLater(() -> {
+                setEditMode(null);
+                schedulesCards.show(schedulesCardPanel, VIEW_LIST);
                 if (targetEditId != null) {
-                    setEditMode(null);
-                    applyPreset(ScheduleType.CONTINUOUS);
-                    feedbackBanner.showSuccess("Horario actualizado (PUT).", saved.code() + " · " + saved.name());
+                    feedbackBanner.showSuccess("Horario actualizado.", saved.code() + " · " + saved.name());
                 } else {
-                    feedbackBanner.showSuccess("Horario creado (POST).", saved.code() + " · " + saved.name());
+                    feedbackBanner.showSuccess("Horario creado.", saved.code() + " · " + saved.name());
                 }
                 refreshAllAsync();
             });
@@ -620,7 +808,8 @@ public class HorariosFrame extends JFrame {
                 () -> gateway.getSchedule(sel.id()),
                 fresh -> {
                     setEditMode(fresh);
-                    feedbackBanner.showInfo("Modo edición activo:", "Editando " + fresh.code() + " · " + fresh.name() + " vía PUT /api/schedules/" + fresh.id());
+                    schedulesCards.show(schedulesCardPanel, VIEW_FORM);
+                    feedbackBanner.showInfo("Editando horario:", fresh.code() + " · " + fresh.name());
                 }
         );
     }
@@ -646,9 +835,8 @@ public class HorariosFrame extends JFrame {
             SwingUtilities.invokeLater(() -> {
                 if (sel.id().equals(editingScheduleId)) {
                     setEditMode(null);
-                    applyPreset(ScheduleType.CONTINUOUS);
                 }
-                feedbackBanner.showSuccess("Horario eliminado (DELETE).", sel.code() + " · " + sel.name());
+                feedbackBanner.showSuccess("Horario eliminado.", sel.code() + " · " + sel.name());
                 refreshAllAsync();
             });
         });
@@ -670,6 +858,7 @@ public class HorariosFrame extends JFrame {
             ScheduleAssignment saved = gateway.assignSchedule(payload);
             SwingUtilities.invokeLater(() -> {
                 asnNotesField.setText("");
+                assignmentsCards.show(assignmentsCardPanel, VIEW_LIST);
                 feedbackBanner.showSuccess("Horario asignado.", saved.id() + " (" + saved.startDate() + " a " + saved.endDate() + ")");
                 refreshAllAsync();
             });
@@ -692,6 +881,7 @@ public class HorariosFrame extends JFrame {
                 empNameField.setText("");
                 empDeptField.setText("");
                 empRoleField.setText("");
+                assignmentsCards.show(assignmentsCardPanel, VIEW_LIST);
                 feedbackBanner.showSuccess("Empleado registrado.", saved.code() + " · " + saved.fullName());
                 refreshAllAsync();
             });
@@ -724,6 +914,7 @@ public class HorariosFrame extends JFrame {
             ShiftException saved = gateway.registerShiftException(payload);
             SwingUtilities.invokeLater(() -> {
                 excReasonField.setText("");
+                exceptionsCards.show(exceptionsCardPanel, VIEW_LIST);
                 feedbackBanner.showSuccess("Guardia / excepción registrada.", saved.type() + " para el " + saved.date());
                 refreshAllAsync();
             });
@@ -732,7 +923,10 @@ public class HorariosFrame extends JFrame {
 
     private void deleteSelectedException() {
         int viewRow = exceptionsTable.getSelectedRow();
-        if (viewRow < 0) return;
+        if (viewRow < 0) {
+            feedbackBanner.showInfo("Selección requerida:", "Selecciona una excepción en la tabla para eliminarla.");
+            return;
+        }
         ShiftException sel = shiftExceptions.get(exceptionsTable.convertRowIndexToModel(viewRow));
         commandBus.execute(() -> {
             gateway.deleteShiftException(sel.id(), "admin-horarios");
@@ -754,6 +948,7 @@ public class HorariosFrame extends JFrame {
             Holiday saved = gateway.createHoliday(payload);
             SwingUtilities.invokeLater(() -> {
                 holNameField.setText("");
+                holidaysCards.show(holidaysCardPanel, VIEW_LIST);
                 feedbackBanner.showSuccess("Festivo añadido.", saved.name() + " (" + saved.date() + ")");
                 refreshAllAsync();
             });
@@ -762,7 +957,10 @@ public class HorariosFrame extends JFrame {
 
     private void deleteSelectedHoliday() {
         int viewRow = holidaysTable.getSelectedRow();
-        if (viewRow < 0) return;
+        if (viewRow < 0) {
+            feedbackBanner.showInfo("Selección requerida:", "Selecciona un festivo en la tabla para eliminarlo.");
+            return;
+        }
         Holiday sel = holidays.get(holidaysTable.convertRowIndexToModel(viewRow));
         commandBus.execute(() -> {
             gateway.deleteHoliday(sel.id(), "admin-horarios");
