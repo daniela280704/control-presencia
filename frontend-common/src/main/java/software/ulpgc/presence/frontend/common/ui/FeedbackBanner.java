@@ -29,14 +29,51 @@ public class FeedbackBanner extends JPanel {
 
     public void showError(Throwable throwable) {
         if (throwable instanceof ApiContractException api) {
-            String prefix = "HTTP " + api.status() + " · " + api.errorCode();
-            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), prefix, api.getMessage());
+            String title = friendlyErrorTitle(api.errorCode());
+            String details = cleanErrorDetails(api.getMessage());
+            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), title, details);
         } else {
-            String msg = throwable != null && throwable.getMessage() != null
+            String raw = throwable != null && throwable.getMessage() != null && !throwable.getMessage().isBlank()
                     ? throwable.getMessage()
-                    : String.valueOf(throwable);
-            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), "Error", msg);
+                    : "Ha ocurrido un error inesperado. Inténtalo de nuevo.";
+            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), "No se pudo completar la acción.", cleanErrorDetails(raw));
         }
+    }
+
+    private static String friendlyErrorTitle(String errorCode) {
+        if (errorCode == null) {
+            return "No se pudo completar la acción.";
+        }
+        return switch (errorCode) {
+            case "EMPLOYEE_NOT_FOUND" -> "Persona no encontrada.";
+            case "SCHEDULE_NOT_FOUND" -> "Horario no encontrado.";
+            case "RESOURCE_NOT_FOUND" -> "No se encontró el registro.";
+            case "SCHEDULE_NOT_ASSIGNED" -> "Sin horario asignado.";
+            case "DATE_OUT_OF_PERIOD" -> "Fecha fuera de periodo.";
+            case "DUPLICATE_CLOCK_EVENT" -> "Fichaje duplicado.";
+            case "INCOHERENT_CLOCK_EVENT" -> "No se puede registrar este fichaje.";
+            case "INVALID_DATA" -> "Revisa los datos introducidos.";
+            case "BACKEND_UNREACHABLE" -> "Sin conexión con el servidor.";
+            case "REQUEST_INTERRUPTED" -> "Operación interrumpida.";
+            case "DESERIALIZATION_ERROR", "SERIALIZATION_ERROR" -> "Error de comunicación.";
+            default -> "No se pudo completar la acción.";
+        };
+    }
+
+    private static String cleanErrorDetails(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "";
+        }
+        String cleaned = raw.trim();
+        for (String prefix : new String[]{"Fichaje duplicado: ", "Fichaje incoherente: ", "Error interno inesperado: "}) {
+            if (cleaned.startsWith(prefix)) {
+                cleaned = cleaned.substring(prefix.length());
+                if (!cleaned.isEmpty()) {
+                    cleaned = Character.toUpperCase(cleaned.charAt(0)) + cleaned.substring(1);
+                }
+            }
+        }
+        return cleaned;
     }
 
     public void clear() {

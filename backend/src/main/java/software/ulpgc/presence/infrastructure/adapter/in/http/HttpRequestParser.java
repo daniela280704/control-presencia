@@ -20,12 +20,12 @@ final class HttpRequestParser {
 
     static LocalDate parseRequiredDate(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new InvalidDataException("El campo '" + fieldName + "' es obligatorio (formato YYYY-MM-DD).");
+            throw new InvalidDataException("Debes indicar una fecha válida.");
         }
         try {
             return LocalDate.parse(value.trim());
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("Formato de fecha inválido en '" + fieldName + "': " + value + " (use YYYY-MM-DD).");
+            throw new InvalidDataException("La fecha introducida no es válida: " + value + ".");
         }
     }
 
@@ -47,38 +47,38 @@ final class HttpRequestParser {
             }
             return LocalDateTime.parse(trimmed);
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("Formato de fecha y hora inválido en '" + fieldName + "': " + value + " (use YYYY-MM-DDTHH:mm:ss).");
+            throw new InvalidDataException("La fecha y hora introducidas no son válidas: " + value + ".");
         }
     }
 
     static LocalTime parseRequiredTime(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new InvalidDataException("El campo '" + fieldName + "' es obligatorio (formato HH:mm).");
+            throw new InvalidDataException("Debes indicar la hora de inicio y fin.");
         }
         try {
             return LocalTime.parse(value.trim());
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("Formato de hora inválido en '" + fieldName + "': " + value + " (use HH:mm).");
+            throw new InvalidDataException("La hora introducida no es válida: " + value + ".");
         }
     }
 
     static <E extends Enum<E>> E parseEnum(String value, Class<E> enumClass, String fieldName, boolean required) {
         if (value == null || value.isBlank()) {
             if (required) {
-                throw new InvalidDataException("El campo '" + fieldName + "' es obligatorio.");
+                throw new InvalidDataException("Falta un dato obligatorio para completar la operación.");
             }
             return null;
         }
         try {
             return Enum.valueOf(enumClass, value.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new InvalidDataException("Valor inválido para '" + fieldName + "': " + value);
+            throw new InvalidDataException("El valor seleccionado no es válido: " + value + ".");
         }
     }
 
     static Set<DayOfWeek> parseDays(List<String> rawDays) {
         if (rawDays == null || rawDays.isEmpty()) {
-            throw new InvalidDataException("Debe indicar al menos un día laborable en 'workingDays'.");
+            throw new InvalidDataException("Debes marcar al menos un día laborable.");
         }
         Set<DayOfWeek> set = EnumSet.noneOf(DayOfWeek.class);
         for (String day : rawDays) {
