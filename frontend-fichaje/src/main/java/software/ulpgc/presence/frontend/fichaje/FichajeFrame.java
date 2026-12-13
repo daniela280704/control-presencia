@@ -25,21 +25,24 @@ public class FichajeFrame extends JFrame {
 
     private static final DateTimeFormatter CLOCK_TIME_FMT = DateTimeFormatter.ofPattern("HH:mm:ss");
     private static final DateTimeFormatter CLOCK_DATE_FMT = DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", new Locale("es", "ES"));
-    private static final DateTimeFormatter ISO_DT_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss");
 
     private final PresenceGateway gateway;
     private final CommandBus commandBus;
 
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
+    private final JTabbedPane tabs = new JTabbedPane();
 
     private final JLabel clockTimeLabel = new JLabel("00:00:00", SwingConstants.CENTER);
     private final JLabel clockDateLabel = new JLabel("", SwingConstants.CENTER);
     private final JComboBox<EmployeeItem> employeeCombo = new JComboBox<>();
-    private final JComboBox<ClockOrigin> originCombo = new JComboBox<>(ClockOrigin.values());
-    private final JCheckBox manualTimeCheck = new JCheckBox("Usar fecha/hora manual (pruebas reproducibles)");
-    private final JTextField manualTimeField = new JTextField();
+    private final JComboBox<OriginItem> originCombo = new JComboBox<>();
+    private final JCheckBox manualTimeCheck = new JCheckBox("Usar fecha/hora manual");
+    private final DateTimePickerField manualDateTimePicker = new DateTimePickerField(LocalDateTime.now().withNano(0), UiTheme.ACCENT_FICHAJE);
     private final JTextField notesField = new JTextField();
+
+    private final JLabel quickStatusLabel = new JLabel("-");
+    private final JLabel quickInfoLabel = new JLabel("Selecciona una persona para ver su estado del día.");
 
     private final JLabel summaryHeaderLabel = new JLabel("Selecciona una persona");
     private final JLabel statusBadgeLabel = new JLabel("-");
@@ -68,17 +71,21 @@ public class FichajeFrame extends JFrame {
         this.gateway = gateway;
         this.commandBus = new CommandBus(feedbackBanner::showError);
 
+        for (ClockOrigin origin : ClockOrigin.values()) {
+            originCombo.addItem(new OriginItem(origin));
+        }
+
         this.headerPanel = new AppHeaderPanel(
                 "CP",
                 "Terminal de Registro de Asistencia",
-                "App 1 (Swing) · Entradas, salidas y estado en tiempo real",
+                "App 1 · Entradas, salidas y estado en tiempo real",
                 gateway.baseUrl(),
                 UiTheme.ACCENT_FICHAJE,
                 this::refreshAllAsync
         );
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        UiTheme.applyResponsiveWindowBounds(this, 1280, 800, 860, 640);
+        UiTheme.applyResponsiveWindowBounds(this, 1080, 780, 620, 620);
 
         buildLayout();
         this.clockTimer = new Timer(1000, e -> updateClockDisplay());
@@ -95,28 +102,28 @@ public class FichajeFrame extends JFrame {
 
         JPanel content = new JPanel(new BorderLayout(0, 12));
         content.setOpaque(false);
-        content.setBorder(new EmptyBorder(14, 16, 16, 16));
+        content.setBorder(new EmptyBorder(14, 18, 16, 18));
         content.add(feedbackBanner, BorderLayout.NORTH);
 
-        JSplitPane split = UiTheme.createHorizontalSplit(
-                UiTheme.wrapCardScroll(buildKioskPanel()),
-                buildRightColumn(),
-                385,
-                0.34
-        );
+        tabs.setFont(UiTheme.FONT_BOLD);
+        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        tabs.addTab("Registrar fichaje", UiTheme.wrapCardScroll(buildKioskTab()));
+        tabs.addTab("Estado actual y últimos fichajes", buildStatusAndHistoryTab());
 
-        content.add(split, BorderLayout.CENTER);
+        content.add(tabs, BorderLayout.CENTER);
         root.add(content, BorderLayout.CENTER);
         setContentPane(root);
     }
 
-    private JPanel buildKioskPanel() {
+    private JPanel buildKioskTab() {
+        JPanel outer = new JPanel(new BorderLayout(0, 14));
+        outer.setBackground(UiTheme.BG);
+        outer.setBorder(new EmptyBorder(12, 4, 4, 4));
+
         JPanel card = UiTheme.createCard(null, null);
-        card.setPreferredSize(new Dimension(365, 585));
-        card.setMinimumSize(new Dimension(320, 520));
         card.setBorder(new CompoundBorder(
                 new LineBorder(UiTheme.ACCENT_FICHAJE, 2, true),
-                new EmptyBorder(16, 16, 16, 16)
+                new EmptyBorder(18, 20, 18, 20)
         ));
 
         JPanel stack = new JPanel();
@@ -126,8 +133,8 @@ public class FichajeFrame extends JFrame {
         // Reloj digital
         JPanel clockBox = new JPanel(new BorderLayout(0, 4));
         clockBox.setBackground(new Color(0x0F3D3E));
-        clockBox.setBorder(new EmptyBorder(18, 14, 18, 14));
-        clockBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
+        clockBox.setBorder(new EmptyBorder(16, 14, 16, 14));
+        clockBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 102));
         clockBox.setAlignmentX(Component.LEFT_ALIGNMENT);
         clockTimeLabel.setForeground(Color.WHITE);
         clockTimeLabel.setFont(new Font("Consolas", Font.BOLD, 34));
@@ -136,48 +143,69 @@ public class FichajeFrame extends JFrame {
         clockBox.add(clockTimeLabel, BorderLayout.CENTER);
         clockBox.add(clockDateLabel, BorderLayout.SOUTH);
         stack.add(clockBox);
-        stack.add(Box.createVerticalStrut(16));
+        stack.add(Box.createVerticalStrut(14));
 
-        // Empleado
-        stack.add(alignLeft(UiTheme.fieldLabel("Persona / Empleado")));
-        stack.add(Box.createVerticalStrut(4));
-        employeeCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        employeeCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
+        // Estado rápido del empleado seleccionado
+        JPanel quickBar = new JPanel(new BorderLayout(10, 0));
+        quickBar.setBackground(UiTheme.SURFACE_ALT);
+        quickBar.setBorder(UiTheme.cardBorder(10));
+        quickBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, 54));
+        quickBar.setAlignmentX(Component.LEFT_ALIGNMENT);
+        quickInfoLabel.setFont(UiTheme.FONT_SMALL);
+        quickInfoLabel.setForeground(UiTheme.TEXT_MUTED);
+        quickStatusLabel.setOpaque(true);
+        quickStatusLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
+        quickStatusLabel.setBorder(new EmptyBorder(4, 12, 4, 12));
+        applyBadgeStyle(quickStatusLabel, null);
+        quickBar.add(quickInfoLabel, BorderLayout.CENTER);
+        quickBar.add(quickStatusLabel, BorderLayout.EAST);
+        stack.add(quickBar);
+        stack.add(Box.createVerticalStrut(14));
+
+        // Empleado y origen
+        JPanel row1 = new JPanel(new GridLayout(1, 2, 12, 0));
+        row1.setOpaque(false);
+        row1.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row1.setMaximumSize(new Dimension(Integer.MAX_VALUE, 58));
+
+        JPanel empCol = new JPanel(new BorderLayout(0, 4));
+        empCol.setOpaque(false);
+        empCol.add(UiTheme.fieldLabel("Persona / Empleado"), BorderLayout.NORTH);
         employeeCombo.addActionListener(e -> loadSelectedEmployeeSummaryAsync());
-        stack.add(employeeCombo);
+        empCol.add(employeeCombo, BorderLayout.CENTER);
+
+        JPanel origCol = new JPanel(new BorderLayout(0, 4));
+        origCol.setOpaque(false);
+        origCol.add(UiTheme.fieldLabel("Origen del fichaje"), BorderLayout.NORTH);
+        origCol.add(originCombo, BorderLayout.CENTER);
+
+        row1.add(empCol);
+        row1.add(origCol);
+        stack.add(row1);
         stack.add(Box.createVerticalStrut(12));
 
-        // Origen
-        stack.add(alignLeft(UiTheme.fieldLabel("Origen del fichaje")));
-        stack.add(Box.createVerticalStrut(4));
-        originCombo.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        originCombo.setAlignmentX(Component.LEFT_ALIGNMENT);
-        stack.add(originCombo);
-        stack.add(Box.createVerticalStrut(12));
-
-        // Fecha/hora manual
-        manualTimeCheck.setText("Usar fecha/hora manual");
+        // Fecha/hora manual con selector calendario + hora
         manualTimeCheck.setOpaque(false);
         manualTimeCheck.setFont(UiTheme.FONT_BOLD);
         manualTimeCheck.setAlignmentX(Component.LEFT_ALIGNMENT);
-        manualTimeField.setText(LocalDateTime.now().withNano(0).format(ISO_DT_FMT));
-        manualTimeField.setFont(UiTheme.FONT_MONO);
-        manualTimeField.setEnabled(false);
-        manualTimeField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
-        manualTimeField.setAlignmentX(Component.LEFT_ALIGNMENT);
-        manualTimeCheck.addActionListener(e -> {
-            manualTimeField.setEnabled(manualTimeCheck.isSelected());
-            if (manualTimeCheck.isSelected() && manualTimeField.getText().isBlank()) {
-                manualTimeField.setText(LocalDateTime.now().withNano(0).format(ISO_DT_FMT));
+        manualDateTimePicker.setEnabled(false);
+        manualDateTimePicker.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
+        manualDateTimePicker.setAlignmentX(Component.LEFT_ALIGNMENT);
+        manualDateTimePicker.addDateChangeListener(() -> {
+            if (manualTimeCheck.isSelected()) {
+                loadSelectedEmployeeSummaryAsync();
             }
+        });
+        manualTimeCheck.addActionListener(e -> {
+            manualDateTimePicker.setEnabled(manualTimeCheck.isSelected());
             loadSelectedEmployeeSummaryAsync();
         });
         stack.add(manualTimeCheck);
         stack.add(Box.createVerticalStrut(4));
-        stack.add(manualTimeField);
+        stack.add(manualDateTimePicker);
         stack.add(Box.createVerticalStrut(12));
 
-        // Notas
+        // Observación
         stack.add(alignLeft(UiTheme.fieldLabel("Observación (opcional)")));
         stack.add(Box.createVerticalStrut(4));
         notesField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 34));
@@ -186,55 +214,63 @@ public class FichajeFrame extends JFrame {
         stack.add(notesField);
         stack.add(Box.createVerticalStrut(16));
 
-        // Botones IN / OUT (Patrón Command)
-        JPanel buttons = new JPanel(new GridLayout(1, 2, 10, 0));
+        // Botones principales: Entrada y Salida (Patrón Command)
+        JPanel buttons = new JPanel(new GridLayout(1, 2, 12, 0));
         buttons.setOpaque(false);
-        buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        buttons.setMaximumSize(new Dimension(Integer.MAX_VALUE, 46));
         buttons.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        JButton btnIn = UiTheme.primaryButton("Fichar Entrada (IN)", UiTheme.SUCCESS);
+        JButton btnIn = UiTheme.primaryButton("Fichar Entrada", UiTheme.SUCCESS);
         btnIn.addActionListener(e -> commandBus.execute(() -> submitClockEvent(ClockEventType.IN)));
 
-        JButton btnOut = UiTheme.dangerButton("Fichar Salida (OUT)");
+        JButton btnOut = UiTheme.dangerButton("Fichar Salida");
         btnOut.addActionListener(e -> commandBus.execute(() -> submitClockEvent(ClockEventType.OUT)));
 
         buttons.add(btnIn);
         buttons.add(btnOut);
         stack.add(buttons);
-        stack.add(Box.createVerticalStrut(18));
+        stack.add(Box.createVerticalStrut(16));
 
-        // Verificador rápido de errores de contrato
-        JPanel errBox = new JPanel(new GridLayout(3, 1, 0, 8));
-        errBox.setBackground(UiTheme.SURFACE_ALT);
-        errBox.setBorder(UiTheme.cardBorder(12));
-        errBox.setAlignmentX(Component.LEFT_ALIGNMENT);
-        errBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 128));
+        // Botón rápido para ver detalle + pruebas de errores
+        JPanel footerTools = new JPanel(new BorderLayout(0, 8));
+        footerTools.setBackground(UiTheme.SURFACE_ALT);
+        footerTools.setBorder(UiTheme.cardBorder(12));
+        footerTools.setAlignmentX(Component.LEFT_ALIGNMENT);
+        footerTools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
 
-        JLabel errTitle = UiTheme.fieldLabel("Pruebas rápidas de errores de contrato");
-        JButton btn404 = UiTheme.outlineButton("Probar persona inexistente (404)");
-        btn404.addActionListener(e -> commandBus.execute(() ->
-                gateway.registerClockEvent(new RegisterClockPayload("emp-inexistente-999", "IN", null, "KIOSK", "Prueba 404"))));
+        footerTools.add(UiTheme.fieldLabel("Pruebas rápidas de validación de errores"), BorderLayout.NORTH);
+        JPanel errBtns = new JPanel(new WrapLayout(FlowLayout.LEFT, 8, 4));
+        errBtns.setOpaque(false);
 
-        JButton btn422 = UiTheme.outlineButton("Probar fecha fuera de periodo (422)");
-        btn422.addActionListener(e -> commandBus.execute(() -> {
+        JButton btnUnknown = UiTheme.outlineButton("Probar persona inexistente");
+        btnUnknown.addActionListener(e -> commandBus.execute(() ->
+                gateway.registerClockEvent(new RegisterClockPayload("emp-inexistente-999", "IN", null, "KIOSK", "Prueba persona inexistente"))));
+
+        JButton btnOutPeriod = UiTheme.outlineButton("Probar fecha fuera de periodo");
+        btnOutPeriod.addActionListener(e -> commandBus.execute(() -> {
             Employee selected = selectedEmployee();
             String id = selected != null ? selected.id() : "emp-oficina-01";
-            gateway.registerClockEvent(new RegisterClockPayload(id, "IN", "2020-01-10T08:00:00", "KIOSK", "Prueba 422"));
+            gateway.registerClockEvent(new RegisterClockPayload(id, "IN", "2020-01-10T08:00:00", "KIOSK", "Prueba fecha fuera de periodo"));
         }));
 
-        errBox.add(errTitle);
-        errBox.add(btn404);
-        errBox.add(btn422);
-        stack.add(errBox);
-        stack.add(Box.createVerticalGlue());
+        JButton btnViewDetail = UiTheme.outlineButton("Ver detalle y últimos fichajes →");
+        btnViewDetail.addActionListener(e -> tabs.setSelectedIndex(1));
 
-        card.add(stack, BorderLayout.CENTER);
-        return card;
+        errBtns.add(btnUnknown);
+        errBtns.add(btnOutPeriod);
+        errBtns.add(btnViewDetail);
+        footerTools.add(errBtns, BorderLayout.CENTER);
+        stack.add(footerTools);
+
+        card.add(stack, BorderLayout.NORTH);
+        outer.add(card, BorderLayout.NORTH);
+        return outer;
     }
 
-    private JPanel buildRightColumn() {
-        JPanel col = new JPanel(new BorderLayout(0, 16));
-        col.setOpaque(false);
+    private JPanel buildStatusAndHistoryTab() {
+        JPanel col = new JPanel(new BorderLayout(0, 14));
+        col.setBackground(UiTheme.BG);
+        col.setBorder(new EmptyBorder(12, 4, 4, 4));
 
         // Card 1: Estado actual de presencia
         JPanel stateCard = UiTheme.createCard("Estado actual de presencia", null);
@@ -246,7 +282,7 @@ public class FichajeFrame extends JFrame {
         statusBadgeLabel.setOpaque(true);
         statusBadgeLabel.setFont(new Font("Segoe UI", Font.BOLD, 13));
         statusBadgeLabel.setBorder(new EmptyBorder(5, 14, 5, 14));
-        applyStatusBadgeStyle(null);
+        applyBadgeStyle(statusBadgeLabel, null);
 
         topRow.add(summaryHeaderLabel, BorderLayout.CENTER);
         topRow.add(statusBadgeLabel, BorderLayout.EAST);
@@ -255,7 +291,7 @@ public class FichajeFrame extends JFrame {
         metrics.setOpaque(false);
         metrics.add(createMiniBox("Centro de trabajo", centerValueLabel));
         metrics.add(createMiniBox("Horario asignado", scheduleValueLabel));
-        metrics.add(createMiniBox("Regla de dominio aplicada", ruleValueLabel));
+        metrics.add(createMiniBox("Regla aplicada", ruleValueLabel));
         metrics.add(createMiniBox("Trabajado / Esperado", workedValueLabel));
 
         JPanel details = new JPanel(new BorderLayout(0, 8));
@@ -300,21 +336,20 @@ public class FichajeFrame extends JFrame {
         details.add(slotsRow, BorderLayout.NORTH);
         details.add(logsSplit, BorderLayout.CENTER);
 
-        JPanel stateInner = new JPanel(new BorderLayout(0, 12));
+        JPanel stateInner = new JPanel(new BorderLayout(0, 10));
         stateInner.setOpaque(false);
         stateInner.add(topRow, BorderLayout.NORTH);
         stateInner.add(metrics, BorderLayout.CENTER);
         stateInner.add(details, BorderLayout.SOUTH);
         stateCard.add(stateInner, BorderLayout.CENTER);
 
-        // Card 2: Últimos fichajes
-        JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Registro persistente trazable (SQLite + log diario append-only)");
+        // Card 2: Últimos fichajes a ancho completo
+        JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Registro persistente trazable (SQLite + log diario)");
         JTable table = new ResponsiveTable(recentEventsModel);
         UiTheme.styleTable(table);
         table.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        UiTheme.configureColumnWidths(table, 130, 195, 75, 85, 155, 200);
+        UiTheme.configureColumnWidths(table, 135, 200, 90, 95, 160, 220);
         JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(460, 220));
         tableCard.add(scroll, BorderLayout.CENTER);
 
         col.add(stateCard, BorderLayout.NORTH);
@@ -352,13 +387,7 @@ public class FichajeFrame extends JFrame {
 
     private LocalDate resolveActiveDate() {
         if (manualTimeCheck.isSelected()) {
-            String raw = manualTimeField.getText().trim();
-            if (raw.length() >= 10) {
-                try {
-                    return LocalDate.parse(raw.substring(0, 10));
-                } catch (Exception ignored) {
-                }
-            }
+            return manualDateTimePicker.getDate();
         }
         return LocalDate.now();
     }
@@ -368,22 +397,26 @@ public class FichajeFrame extends JFrame {
         if (emp == null) {
             throw new IllegalStateException("Debes seleccionar un empleado para fichar.");
         }
-        String ts = manualTimeCheck.isSelected() ? manualTimeField.getText().trim() : null;
-        ClockOrigin origin = (ClockOrigin) originCombo.getSelectedItem();
+        String ts = manualTimeCheck.isSelected() ? manualDateTimePicker.getIsoString() : null;
+        OriginItem originItem = (OriginItem) originCombo.getSelectedItem();
+        ClockOrigin origin = originItem != null ? originItem.origin() : ClockOrigin.KIOSK;
         String notes = notesField.getText().trim();
 
         var response = gateway.registerClockEvent(new RegisterClockPayload(
                 emp.id(),
                 type.name(),
                 ts != null && !ts.isBlank() ? ts : null,
-                origin != null ? origin.name() : ClockOrigin.KIOSK.name(),
+                origin.name(),
                 notes
         ));
 
         SwingUtilities.invokeLater(() -> {
             notesField.setText("");
+            String eventTitle = response.event().type() == ClockEventType.IN
+                    ? "Entrada registrada:"
+                    : "Salida registrada:";
             feedbackBanner.showSuccess(
-                    "Fichaje registrado (" + response.event().type() + ")",
+                    eventTitle,
                     emp.fullName() + " · " + UiFormatters.formatDateTime(response.event().timestamp())
                             + " · Estado: " + UiFormatters.presenceStatusLabel(response.dailySummary().status())
             );
@@ -454,15 +487,18 @@ public class FichajeFrame extends JFrame {
     }
 
     private void renderSummary(DailyAttendanceSummary s) {
+        String workedText = UiFormatters.formatMinutes(s.workedMinutes()) + " / " + UiFormatters.formatMinutes(s.expectedMinutes());
+        quickInfoLabel.setText(s.employeeCode() + " · " + s.employeeName() + " (" + s.date() + ") · " + workedText);
+        applyBadgeStyle(quickStatusLabel, s.status());
+
         summaryHeaderLabel.setText(s.employeeCode() + " · " + s.employeeName() + " · Fecha evaluada: " + s.date());
-        applyStatusBadgeStyle(s.status());
-        centerValueLabel.setText(s.workCenter());
+        applyBadgeStyle(statusBadgeLabel, s.status());
+        centerValueLabel.setText(UiFormatters.workCenterLabel(s.workCenter()));
         scheduleValueLabel.setText(s.scheduleName() != null
                 ? s.scheduleName() + " (" + UiFormatters.scheduleTypeLabel(s.scheduleType()) + ")"
                 : "Sin horario asignado");
         ruleValueLabel.setText(s.ruleApplied() != null ? s.ruleApplied() : "-");
-        workedValueLabel.setText(UiFormatters.formatMinutes(s.workedMinutes()) + " / " + UiFormatters.formatMinutes(s.expectedMinutes())
-                + "  (" + UiFormatters.formatDeviation(s.deviationMinutes()) + ")");
+        workedValueLabel.setText(workedText + "  (" + UiFormatters.formatDeviation(s.deviationMinutes()) + ")");
         slotsValueLabel.setText(UiFormatters.formatSlots(s.expectedSlots()));
 
         if (s.clockEvents() == null || s.clockEvents().isEmpty()) {
@@ -470,9 +506,9 @@ public class FichajeFrame extends JFrame {
         } else {
             StringBuilder sb = new StringBuilder();
             for (ClockEvent ev : s.clockEvents()) {
-                sb.append(ev.type() == ClockEventType.IN ? "[ENTRADA] " : "[SALIDA ] ")
+                sb.append(ev.type() == ClockEventType.IN ? "Entrada " : "Salida  ")
                         .append(UiFormatters.formatTime(ev.timestamp()))
-                        .append(" · ").append(ev.origin())
+                        .append(" · ").append(UiFormatters.clockOriginLabel(ev.origin()))
                         .append(ev.notes() != null && !ev.notes().isBlank() ? " · " + ev.notes() : "")
                         .append('\n');
             }
@@ -498,33 +534,33 @@ public class FichajeFrame extends JFrame {
         }
     }
 
-    private void applyStatusBadgeStyle(PresenceStatus status) {
-        statusBadgeLabel.setText(UiFormatters.presenceStatusLabel(status));
+    private void applyBadgeStyle(JLabel badge, PresenceStatus status) {
+        badge.setText(UiFormatters.presenceStatusLabel(status));
         if (status == null) {
-            statusBadgeLabel.setBackground(UiTheme.SURFACE_ALT);
-            statusBadgeLabel.setForeground(UiTheme.TEXT_MUTED);
+            badge.setBackground(UiTheme.SURFACE_ALT);
+            badge.setForeground(UiTheme.TEXT_MUTED);
             return;
         }
         switch (status) {
             case PRESENT, COMPLETED -> {
-                statusBadgeLabel.setBackground(UiTheme.SUCCESS_BG);
-                statusBadgeLabel.setForeground(UiTheme.SUCCESS);
+                badge.setBackground(UiTheme.SUCCESS_BG);
+                badge.setForeground(UiTheme.SUCCESS);
             }
             case ON_GUARD -> {
-                statusBadgeLabel.setBackground(UiTheme.PURPLE_BG);
-                statusBadgeLabel.setForeground(UiTheme.PURPLE);
+                badge.setBackground(UiTheme.PURPLE_BG);
+                badge.setForeground(UiTheme.PURPLE);
             }
             case LATE, EARLY_DEPARTURE -> {
-                statusBadgeLabel.setBackground(UiTheme.WARNING_BG);
-                statusBadgeLabel.setForeground(UiTheme.WARNING);
+                badge.setBackground(UiTheme.WARNING_BG);
+                badge.setForeground(UiTheme.WARNING);
             }
             case ABSENT, INCIDENT, PENDING_CLOCK_OUT -> {
-                statusBadgeLabel.setBackground(UiTheme.DANGER_BG);
-                statusBadgeLabel.setForeground(UiTheme.DANGER);
+                badge.setBackground(UiTheme.DANGER_BG);
+                badge.setForeground(UiTheme.DANGER);
             }
             default -> {
-                statusBadgeLabel.setBackground(UiTheme.INFO_BG);
-                statusBadgeLabel.setForeground(UiTheme.INFO);
+                badge.setBackground(UiTheme.INFO_BG);
+                badge.setForeground(UiTheme.INFO);
             }
         }
     }
@@ -537,9 +573,9 @@ public class FichajeFrame extends JFrame {
             recentEventsModel.addRow(new Object[]{
                     UiFormatters.formatDateTime(ev.timestamp()),
                     empLabel,
-                    ev.type().name(),
-                    ev.origin().name(),
-                    ev.workCenter(),
+                    UiFormatters.clockEventTypeLabel(ev.type()),
+                    UiFormatters.clockOriginLabel(ev.origin()),
+                    UiFormatters.workCenterLabel(ev.workCenter()),
                     ev.notes() != null && !ev.notes().isBlank() ? ev.notes() : "-"
             });
         }
@@ -554,7 +590,14 @@ public class FichajeFrame extends JFrame {
     private record EmployeeItem(Employee employee) {
         @Override
         public String toString() {
-            return employee.code() + " · " + employee.fullName() + " (" + employee.workCenter() + ")";
+            return employee.code() + " · " + employee.fullName() + " (" + UiFormatters.workCenterLabel(employee.workCenter()) + ")";
+        }
+    }
+
+    private record OriginItem(ClockOrigin origin) {
+        @Override
+        public String toString() {
+            return UiFormatters.clockOriginLabel(origin);
         }
     }
 
