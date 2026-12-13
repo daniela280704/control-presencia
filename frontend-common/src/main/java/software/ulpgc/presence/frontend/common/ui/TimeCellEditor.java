@@ -10,7 +10,7 @@ import java.time.LocalTime;
  */
 public class TimeCellEditor extends AbstractCellEditor implements TableCellEditor {
 
-    private final TimePickerField picker = new TimePickerField(LocalTime.of(8, 0), false);
+    private final TimePickerField picker = new TimePickerField(LocalTime.of(8, 0), UiTheme.ACCENT_HORARIOS);
 
     @Override
     public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {

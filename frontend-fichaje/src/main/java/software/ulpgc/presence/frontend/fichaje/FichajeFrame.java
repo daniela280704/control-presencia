@@ -108,7 +108,7 @@ public class FichajeFrame extends JFrame {
         tabs.setFont(UiTheme.FONT_BOLD);
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.addTab("Registrar fichaje", UiTheme.wrapCardScroll(buildKioskTab()));
-        tabs.addTab("Estado actual y últimos fichajes", buildStatusAndHistoryTab());
+        tabs.addTab("Estado actual y últimos fichajes", UiTheme.wrapCardScroll(buildStatusAndHistoryTab()));
 
         content.add(tabs, BorderLayout.CENTER);
         root.add(content, BorderLayout.CENTER);
@@ -121,23 +121,30 @@ public class FichajeFrame extends JFrame {
         outer.setBorder(new EmptyBorder(12, 4, 4, 4));
 
         JPanel card = UiTheme.createCard(null, null);
-        card.setBorder(new CompoundBorder(
-                new LineBorder(UiTheme.ACCENT_FICHAJE, 2, true),
-                new EmptyBorder(18, 20, 18, 20)
-        ));
 
         JPanel stack = new JPanel();
         stack.setOpaque(false);
         stack.setLayout(new BoxLayout(stack, BoxLayout.Y_AXIS));
 
-        // Reloj digital
-        JPanel clockBox = new JPanel(new BorderLayout(0, 4));
-        clockBox.setBackground(new Color(0x0F3D3E));
-        clockBox.setBorder(new EmptyBorder(16, 14, 16, 14));
-        clockBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 102));
+        // Reloj digital moderno con degradado y esquinas redondeadas
+        JPanel clockBox = new JPanel(new BorderLayout(0, 4)) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint gp = new GradientPaint(0, 0, new Color(0x0B3B3C), getWidth(), getHeight(), new Color(0x115E59));
+                g2.setPaint(gp);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
+                g2.dispose();
+                super.paintComponent(g);
+            }
+        };
+        clockBox.setOpaque(false);
+        clockBox.setBorder(new EmptyBorder(18, 16, 18, 16));
+        clockBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, 108));
         clockBox.setAlignmentX(Component.LEFT_ALIGNMENT);
         clockTimeLabel.setForeground(Color.WHITE);
-        clockTimeLabel.setFont(new Font("Consolas", Font.BOLD, 34));
+        clockTimeLabel.setFont(new Font("Consolas", Font.BOLD, 36));
         clockDateLabel.setForeground(new Color(0x99F6E4));
         clockDateLabel.setFont(UiTheme.FONT_SMALL);
         clockBox.add(clockTimeLabel, BorderLayout.CENTER);
@@ -171,12 +178,16 @@ public class FichajeFrame extends JFrame {
         JPanel empCol = new JPanel(new BorderLayout(0, 4));
         empCol.setOpaque(false);
         empCol.add(UiTheme.fieldLabel("Persona / Empleado"), BorderLayout.NORTH);
+        employeeCombo.setMinimumSize(new Dimension(120, 32));
+        employeeCombo.setPreferredSize(new Dimension(220, 32));
         employeeCombo.addActionListener(e -> loadSelectedEmployeeSummaryAsync());
         empCol.add(employeeCombo, BorderLayout.CENTER);
 
         JPanel origCol = new JPanel(new BorderLayout(0, 4));
         origCol.setOpaque(false);
         origCol.add(UiTheme.fieldLabel("Origen del fichaje"), BorderLayout.NORTH);
+        originCombo.setMinimumSize(new Dimension(100, 32));
+        originCombo.setPreferredSize(new Dimension(160, 32));
         origCol.add(originCombo, BorderLayout.CENTER);
 
         row1.add(empCol);
@@ -288,6 +299,8 @@ public class FichajeFrame extends JFrame {
         logsSplit.setOpaque(false);
 
         dayClocksArea.setEditable(false);
+        dayClocksArea.setLineWrap(true);
+        dayClocksArea.setWrapStyleWord(true);
         dayClocksArea.setFont(UiTheme.FONT_MONO);
         dayClocksArea.setBackground(UiTheme.SURFACE_ALT);
         dayClocksArea.setBorder(new EmptyBorder(6, 8, 6, 8));
@@ -323,13 +336,14 @@ public class FichajeFrame extends JFrame {
         stateInner.add(details, BorderLayout.SOUTH);
         stateCard.add(stateInner, BorderLayout.CENTER);
 
-        // Card 2: Últimos fichajes a ancho completo
+        // Card 2: Últimos fichajes a ancho completo con altura amplia para lectura cómoda
         JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Historial persistente de entradas y salidas");
         JTable table = new ResponsiveTable(recentEventsModel);
         UiTheme.styleTable(table);
         table.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
         UiTheme.configureColumnWidths(table, 135, 200, 90, 95, 160, 220);
         JScrollPane scroll = new JScrollPane(table);
+        scroll.setPreferredSize(new Dimension(400, 360));
         tableCard.add(scroll, BorderLayout.CENTER);
 
         col.add(stateCard, BorderLayout.NORTH);
