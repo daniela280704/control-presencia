@@ -10,6 +10,8 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.IOException;
@@ -164,18 +166,34 @@ public class ConsultaFrame extends JFrame {
         btnInspect.addActionListener(e -> openSelectedEmployeePeriod());
         controls.add(btnInspect);
 
-        // KPIs
-        JPanel kpis = new JPanel(new GridLayout(1, 4, 12, 0));
+        // KPIs con altura garantizada para que nunca se aplasten al redimensionar
+        JPanel kpis = new JPanel(new GridLayout(1, 4, 10, 0));
         kpis.setOpaque(false);
+        kpis.setPreferredSize(new Dimension(600, 102));
+        kpis.setMinimumSize(new Dimension(400, 102));
+        kpis.setMaximumSize(new Dimension(Integer.MAX_VALUE, 106));
         kpis.add(UiTheme.createKpiCard("Personas evaluadas", kpiBoardTotal, "Equipo consultado", UiTheme.TEXT));
         kpis.add(UiTheme.createKpiCard("Presentes / Completados", kpiBoardPresent, "Incluye guardias activas", UiTheme.SUCCESS));
         kpis.add(UiTheme.createKpiCard("Retrasos / Incidencias", kpiBoardIncidents, "Requieren seguimiento", UiTheme.WARNING));
         kpis.add(UiTheme.createKpiCard("Ausentes", kpiBoardAbsent, "Sin fichaje en jornada", UiTheme.DANGER));
 
-        JPanel top = new JPanel(new BorderLayout(0, 12));
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         top.setOpaque(false);
-        top.add(controls, BorderLayout.NORTH);
-        top.add(kpis, BorderLayout.CENTER);
+        controls.setAlignmentX(Component.LEFT_ALIGNMENT);
+        kpis.setAlignmentX(Component.LEFT_ALIGNMENT);
+        top.add(controls);
+        top.add(Box.createVerticalStrut(12));
+        top.add(kpis);
+
+        panel.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                controls.revalidate();
+                top.revalidate();
+                panel.revalidate();
+            }
+        });
 
         // Tabla
         UiTheme.styleTable(boardTable);
@@ -207,7 +225,7 @@ public class ConsultaFrame extends JFrame {
         controls.setBackground(UiTheme.SURFACE);
         controls.setBorder(UiTheme.cardBorder(8));
         controls.add(UiTheme.fieldLabel("Empleado:"));
-        periodEmployeeCombo.setPreferredSize(new Dimension(280, 32));
+        periodEmployeeCombo.setPreferredSize(new Dimension(240, 32));
         controls.add(periodEmployeeCombo);
         controls.add(UiTheme.fieldLabel("Desde:"));
         controls.add(periodFromPicker);
@@ -226,17 +244,33 @@ public class ConsultaFrame extends JFrame {
         btnJson.addActionListener(e -> exportPeriodReport("json"));
         controls.add(btnJson);
 
-        JPanel kpis = new JPanel(new GridLayout(1, 4, 12, 0));
+        JPanel kpis = new JPanel(new GridLayout(1, 4, 10, 0));
         kpis.setOpaque(false);
-        kpis.add(UiTheme.createKpiCard("Horas trabajadas", kpiPeriodWorked, "Total computable del periodo", UiTheme.TEXT));
+        kpis.setPreferredSize(new Dimension(600, 102));
+        kpis.setMinimumSize(new Dimension(400, 102));
+        kpis.setMaximumSize(new Dimension(Integer.MAX_VALUE, 106));
+        kpis.add(UiTheme.createKpiCard("Horas trabajadas", kpiPeriodWorked, "Total computable", UiTheme.TEXT));
         kpis.add(UiTheme.createKpiCard("Desviación acumulada", kpiPeriodDeviation, "Trabajado vs esperado", UiTheme.ACCENT_CONSULTA));
         kpis.add(UiTheme.createKpiCard("Días con presencia", kpiPeriodDays, "Jornadas con asistencia", UiTheme.SUCCESS));
-        kpis.add(UiTheme.createKpiCard("Guardias / Festivos", kpiPeriodGuards, "Guardias 24h / Festivos trabajados", UiTheme.PURPLE));
+        kpis.add(UiTheme.createKpiCard("Guardias / Festivos", kpiPeriodGuards, "Guardias / Festivos", UiTheme.PURPLE));
 
-        JPanel top = new JPanel(new BorderLayout(0, 12));
+        JPanel top = new JPanel();
+        top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
         top.setOpaque(false);
-        top.add(controls, BorderLayout.NORTH);
-        top.add(kpis, BorderLayout.CENTER);
+        controls.setAlignmentX(Component.LEFT_ALIGNMENT);
+        kpis.setAlignmentX(Component.LEFT_ALIGNMENT);
+        top.add(controls);
+        top.add(Box.createVerticalStrut(12));
+        top.add(kpis);
+
+        panel.addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                controls.revalidate();
+                top.revalidate();
+                panel.revalidate();
+            }
+        });
 
         UiTheme.styleTable(periodTable);
         periodTable.getColumnModel().getColumn(1).setCellRenderer(new BadgeTableCellRenderer());

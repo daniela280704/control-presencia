@@ -20,7 +20,7 @@ public class DatePickerField extends JPanel {
     private static final Locale ES = new Locale("es", "ES");
     private static final String[] WEEKDAYS = {"L", "M", "X", "J", "V", "S", "D"};
 
-    private final JTextField textField = new JTextField(10);
+    private final JTextField textField = new JTextField(11);
     private final JButton openBtn = UiTheme.outlineButton("");
     private final boolean optional;
     private final Color accent;
@@ -35,7 +35,9 @@ public class DatePickerField extends JPanel {
         setOpaque(false);
 
         textField.setFont(UiTheme.FONT_MONO);
+        textField.setHorizontalAlignment(SwingConstants.CENTER);
         textField.setEditable(false);
+        textField.setPreferredSize(new Dimension(108, 30));
         textField.setBackground(Color.WHITE);
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (optional) {

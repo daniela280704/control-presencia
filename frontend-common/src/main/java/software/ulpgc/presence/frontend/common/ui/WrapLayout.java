@@ -26,13 +26,20 @@ public class WrapLayout extends FlowLayout {
 
     private Dimension layoutSize(Container target, boolean preferred) {
         synchronized (target.getTreeLock()) {
-            int targetWidth = target.getSize().width;
+            int targetWidth = 0;
+            if (target.getParent() != null && target.getParent().getSize().width > 0) {
+                Insets parentInsets = target.getParent().getInsets();
+                targetWidth = target.getParent().getSize().width - parentInsets.left - parentInsets.right;
+            }
+            if (targetWidth <= 0) {
+                targetWidth = target.getSize().width;
+            }
             Container container = target;
-            while (targetWidth == 0 && container.getParent() != null) {
+            while (targetWidth <= 0 && container.getParent() != null) {
                 container = container.getParent();
                 targetWidth = container.getSize().width;
             }
-            if (targetWidth == 0) {
+            if (targetWidth <= 0) {
                 targetWidth = Integer.MAX_VALUE;
             }
 
