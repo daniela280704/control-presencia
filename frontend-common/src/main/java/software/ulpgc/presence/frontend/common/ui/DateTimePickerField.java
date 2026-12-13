@@ -8,7 +8,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Selector combinado de fecha (calendario emergente) + hora (spinner HH:mm:ss).
+ * Selector combinado de fecha (calendario emergente) + hora (panel visual de horas y minutos).
  */
 public class DateTimePickerField extends JPanel {
 
@@ -21,9 +21,9 @@ public class DateTimePickerField extends JPanel {
         super(new GridBagLayout());
         setOpaque(false);
 
-        LocalDateTime base = initial != null ? initial.withNano(0) : LocalDateTime.now().withNano(0);
+        LocalDateTime base = initial != null ? initial.withSecond(0).withNano(0) : LocalDateTime.now().withSecond(0).withNano(0);
         this.datePicker = new DatePickerField(base.toLocalDate(), false, accent);
-        this.timePicker = new TimePickerField(base.toLocalTime(), true);
+        this.timePicker = new TimePickerField(base.toLocalTime(), false, accent);
 
         GridBagConstraints g = new GridBagConstraints();
         g.fill = GridBagConstraints.HORIZONTAL;

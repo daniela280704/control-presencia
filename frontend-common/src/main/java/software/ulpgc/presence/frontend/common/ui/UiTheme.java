@@ -11,35 +11,36 @@ import java.awt.*;
 
 public final class UiTheme {
 
-    public static final Color BG = new Color(0xF1F5F9);
+    public static final Color BG = new Color(0xF6F8FB);
     public static final Color SURFACE = Color.WHITE;
     public static final Color SURFACE_ALT = new Color(0xF8FAFC);
-    public static final Color BORDER = new Color(0xCBD5E1);
+    public static final Color BORDER = new Color(0xE2E8F0);
+    public static final Color BORDER_STRONG = new Color(0xCBD5E1);
     public static final Color TEXT = new Color(0x0F172A);
-    public static final Color TEXT_MUTED = new Color(0x475569);
+    public static final Color TEXT_MUTED = new Color(0x64748B);
 
-    public static final Color ACCENT_FICHAJE = new Color(0x0F766E);
-    public static final Color ACCENT_CONSULTA = new Color(0x4338CA);
-    public static final Color ACCENT_HORARIOS = new Color(0xB45309);
+    public static final Color ACCENT_FICHAJE = new Color(0x0D9488);
+    public static final Color ACCENT_CONSULTA = new Color(0x4F46E5);
+    public static final Color ACCENT_HORARIOS = new Color(0xD97706);
 
     public static final Color SUCCESS = new Color(0x15803D);
     public static final Color SUCCESS_BG = new Color(0xDCFCE7);
-    public static final Color DANGER = new Color(0xB91C1C);
+    public static final Color DANGER = new Color(0xDC2626);
     public static final Color DANGER_BG = new Color(0xFEE2E2);
     public static final Color WARNING = new Color(0xB45309);
     public static final Color WARNING_BG = new Color(0xFEF3C7);
     public static final Color INFO = new Color(0x1D4ED8);
     public static final Color INFO_BG = new Color(0xDBEAFE);
-    public static final Color PURPLE = new Color(0x6D28D9);
+    public static final Color PURPLE = new Color(0x7C3AED);
     public static final Color PURPLE_BG = new Color(0xEDE9FE);
 
     public static final Font FONT_TITLE = new Font("Segoe UI", Font.BOLD, 18);
-    public static final Font FONT_SECTION = new Font("Segoe UI", Font.BOLD, 14);
+    public static final Font FONT_SECTION = new Font("Segoe UI", Font.BOLD, 15);
     public static final Font FONT_BODY = new Font("Segoe UI", Font.PLAIN, 13);
     public static final Font FONT_BOLD = new Font("Segoe UI", Font.BOLD, 13);
     public static final Font FONT_SMALL = new Font("Segoe UI", Font.PLAIN, 12);
-    public static final Font FONT_KPI = new Font("Segoe UI", Font.BOLD, 24);
-    public static final Font FONT_MONO = new Font("Consolas", Font.PLAIN, 12);
+    public static final Font FONT_KPI = new Font("Segoe UI", Font.BOLD, 25);
+    public static final Font FONT_MONO = new Font("Consolas", Font.PLAIN, 13);
 
     private UiTheme() {
     }
@@ -48,15 +49,25 @@ public final class UiTheme {
         try {
             UIManager.put("Component.arc", 10);
             UIManager.put("Button.arc", 10);
-            UIManager.put("TextComponent.arc", 8);
+            UIManager.put("TextComponent.arc", 10);
             UIManager.put("Component.focusWidth", 1);
             UIManager.put("Component.focusColor", accent);
+            UIManager.put("ScrollBar.thumbArc", 999);
+            UIManager.put("ScrollBar.width", 10);
+            UIManager.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
             UIManager.put("TabbedPane.selectedBackground", SURFACE);
+            UIManager.put("TabbedPane.selectedForeground", accent);
             UIManager.put("TabbedPane.underlineColor", accent);
-            UIManager.put("Table.rowHeight", 32);
+            UIManager.put("TabbedPane.tabHeight", 38);
+            UIManager.put("TabbedPane.tabInsets", new Insets(6, 16, 6, 16));
+            UIManager.put("TabbedPane.contentSeparatorColor", BORDER);
+            UIManager.put("Table.rowHeight", 38);
             UIManager.put("Table.showHorizontalLines", true);
-            UIManager.put("Table.gridColor", new Color(0xE2E8F0));
-            UIManager.put("TableHeader.font", FONT_BOLD);
+            UIManager.put("Table.gridColor", new Color(0xF1F5F9));
+            UIManager.put("Table.alternateRowColor", new Color(0xFAFBFD));
+            UIManager.put("TableHeader.font", new Font("Segoe UI", Font.BOLD, 12));
+            UIManager.put("TableHeader.height", 36);
+            UIManager.put("TableHeader.separatorColor", BORDER);
             UIManager.put("defaultFont", FONT_BODY);
             FlatLightLaf.setup();
         } catch (Exception ignored) {
@@ -64,12 +75,12 @@ public final class UiTheme {
     }
 
     public static JPanel createCard(String title, String subtitle) {
-        JPanel card = new JPanel(new BorderLayout(0, 12));
-        card.setBackground(SURFACE);
-        card.setBorder(cardBorder(16));
+        RoundedCardPanel card = new RoundedCardPanel(14, SURFACE, BORDER);
+        card.setLayout(new BorderLayout(0, 14));
+        card.setBorder(new EmptyBorder(18, 20, 18, 20));
 
         if (title != null && !title.isBlank()) {
-            JPanel header = new JPanel(new BorderLayout(0, 2));
+            JPanel header = new JPanel(new BorderLayout(0, 3));
             header.setOpaque(false);
             JLabel titleLbl = new JLabel(title);
             titleLbl.setFont(FONT_SECTION);
@@ -95,24 +106,32 @@ public final class UiTheme {
     }
 
     public static JPanel createKpiCard(String label, JLabel valueLabel, String hint, Color valueColor) {
-        JPanel card = new JPanel(new BorderLayout(0, 4));
-        card.setBackground(SURFACE);
-        card.setBorder(cardBorder(14));
+        Color stripe = valueColor != null ? valueColor : ACCENT_CONSULTA;
+        RoundedCardPanel card = new RoundedCardPanel(14, SURFACE, BORDER, stripe);
+        card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
+        card.setBorder(new EmptyBorder(14, 18, 14, 14));
+        card.setMinimumSize(new Dimension(115, 100));
+        card.setPreferredSize(new Dimension(170, 100));
 
         JLabel title = new JLabel(label.toUpperCase());
         title.setFont(new Font("Segoe UI", Font.BOLD, 11));
         title.setForeground(TEXT_MUTED);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         valueLabel.setFont(FONT_KPI);
         valueLabel.setForeground(valueColor != null ? valueColor : TEXT);
+        valueLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         JLabel hintLbl = new JLabel(hint);
         hintLbl.setFont(FONT_SMALL);
         hintLbl.setForeground(TEXT_MUTED);
+        hintLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        card.add(title, BorderLayout.NORTH);
-        card.add(valueLabel, BorderLayout.CENTER);
-        card.add(hintLbl, BorderLayout.SOUTH);
+        card.add(title);
+        card.add(Box.createVerticalStrut(4));
+        card.add(valueLabel);
+        card.add(Box.createVerticalStrut(2));
+        card.add(hintLbl);
         return card;
     }
 
@@ -122,6 +141,7 @@ public final class UiTheme {
         btn.setForeground(Color.WHITE);
         btn.setFont(FONT_BOLD);
         btn.setFocusPainted(false);
+        btn.setMargin(new Insets(7, 16, 7, 16));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
     }
@@ -132,6 +152,7 @@ public final class UiTheme {
         btn.setForeground(TEXT);
         btn.setFont(FONT_BOLD);
         btn.setFocusPainted(false);
+        btn.setMargin(new Insets(7, 14, 7, 14));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
     }
@@ -142,17 +163,20 @@ public final class UiTheme {
         btn.setForeground(Color.WHITE);
         btn.setFont(FONT_BOLD);
         btn.setFocusPainted(false);
+        btn.setMargin(new Insets(7, 16, 7, 16));
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         return btn;
     }
 
     public static void styleTable(JTable table) {
-        table.setRowHeight(32);
+        table.setRowHeight(38);
         table.setFont(FONT_BODY);
-        table.setSelectionBackground(new Color(0xE0E7FF));
+        table.setSelectionBackground(new Color(0xEEF2FF));
         table.setSelectionForeground(TEXT);
         table.setShowVerticalLines(false);
-        table.setIntercellSpacing(new Dimension(8, 1));
+        table.setShowHorizontalLines(true);
+        table.setGridColor(new Color(0xF1F5F9));
+        table.setIntercellSpacing(new Dimension(10, 1));
         table.getTableHeader().setReorderingAllowed(false);
         table.getTableHeader().setBackground(SURFACE_ALT);
         table.getTableHeader().setForeground(TEXT_MUTED);
@@ -196,12 +220,16 @@ public final class UiTheme {
     }
 
     public static JScrollPane wrapCardScroll(JComponent content) {
-        JScrollPane scroll = new JScrollPane(content);
+        ViewportWidthPanel wrapper = new ViewportWidthPanel(content);
+        JScrollPane scroll = new JScrollPane(
+                wrapper,
+                ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        );
         scroll.setBorder(null);
         scroll.setOpaque(false);
         scroll.getViewport().setOpaque(false);
-        scroll.getVerticalScrollBar().setUnitIncrement(16);
-        scroll.getHorizontalScrollBar().setUnitIncrement(16);
+        scroll.getVerticalScrollBar().setUnitIncrement(18);
         return scroll;
     }
 
@@ -210,5 +238,96 @@ public final class UiTheme {
         lbl.setFont(new Font("Segoe UI", Font.BOLD, 11));
         lbl.setForeground(TEXT_MUTED);
         return lbl;
+    }
+
+    /**
+     * Tarjeta moderna con esquinas redondeadas, sombra inferior muy sutil y banda lateral opcional.
+     */
+    public static class RoundedCardPanel extends JPanel {
+        private final int radius;
+        private final Color fillColor;
+        private final Color strokeColor;
+        private final Color accentStripe;
+
+        public RoundedCardPanel(int radius, Color fillColor, Color strokeColor) {
+            this(radius, fillColor, strokeColor, null);
+        }
+
+        public RoundedCardPanel(int radius, Color fillColor, Color strokeColor, Color accentStripe) {
+            this.radius = radius;
+            this.fillColor = fillColor;
+            this.strokeColor = strokeColor;
+            this.accentStripe = accentStripe;
+            setOpaque(false);
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            int w = getWidth();
+            int h = getHeight();
+
+            // Sombra inferior muy sutil
+            g2.setColor(new Color(15, 23, 42, 12));
+            g2.fillRoundRect(1, 3, w - 2, h - 3, radius, radius);
+
+            // Fondo de la tarjeta
+            g2.setColor(fillColor);
+            g2.fillRoundRect(0, 0, w - 1, h - 3, radius, radius);
+
+            // Banda lateral de acento en tarjetas KPI
+            if (accentStripe != null) {
+                Shape oldClip = g2.getClip();
+                g2.setClip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w - 1, h - 3, radius, radius));
+                g2.setColor(accentStripe);
+                g2.fillRect(0, 0, 5, h - 3);
+                g2.setClip(oldClip);
+            }
+
+            // Borde hairline nítido
+            g2.setColor(strokeColor);
+            g2.setStroke(new BasicStroke(1f));
+            g2.drawRoundRect(0, 0, w - 1, h - 3, radius, radius);
+            g2.dispose();
+            super.paintComponent(g);
+        }
+    }
+
+    /**
+     * Contenedor Scrollable que ajusta su ancho al viewport para evitar scroll horizontal en formularios.
+     */
+    private static final class ViewportWidthPanel extends JPanel implements Scrollable {
+
+        private ViewportWidthPanel(JComponent child) {
+            super(new BorderLayout());
+            setOpaque(false);
+            add(child, BorderLayout.NORTH);
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return 18;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+            return Math.max(60, visibleRect.height - 20);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return false;
+        }
     }
 }

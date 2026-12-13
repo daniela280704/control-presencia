@@ -80,12 +80,14 @@ public class FeedbackBanner extends JPanel {
         setVisible(false);
     }
 
+    private Color bannerBg = UiTheme.INFO_BG;
+    private Color bannerBorder = new Color(0x93C5FD);
+
     private void applyStyle(Color bg, Color fg, Color border, String title, String details) {
-        setBackground(bg);
-        setBorder(new CompoundBorder(
-                new LineBorder(border, 1, true),
-                new EmptyBorder(10, 14, 10, 14)
-        ));
+        this.bannerBg = bg;
+        this.bannerBorder = border;
+        setOpaque(false);
+        setBorder(new EmptyBorder(12, 16, 12, 16));
         messageLabel.setForeground(fg);
         String safeTitle = escape(title);
         String safeDetails = escape(details);
@@ -93,6 +95,18 @@ public class FeedbackBanner extends JPanel {
         setVisible(true);
         revalidate();
         repaint();
+    }
+
+    @Override
+    protected void paintComponent(Graphics g) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setColor(bannerBg);
+        g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+        g2.setColor(bannerBorder);
+        g2.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 1, 12, 12);
+        g2.dispose();
+        super.paintComponent(g);
     }
 
     private static String escape(String text) {
