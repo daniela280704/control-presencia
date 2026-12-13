@@ -64,7 +64,9 @@ public class FichajeFrame extends JFrame {
     };
 
     private Map<String, Employee> employeeMap = new HashMap<>();
+    private boolean updatingCombos = false;
     private final Timer clockTimer;
+    private final Timer autoSyncTimer;
 
     public FichajeFrame(PresenceGateway gateway) {
         super("App 1 · Terminal de Registro de Asistencia — Control de Presencia");
@@ -91,6 +93,7 @@ public class FichajeFrame extends JFrame {
         this.clockTimer = new Timer(1000, e -> updateClockDisplay());
         updateClockDisplay();
         clockTimer.start();
+        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
 
         refreshAllAsync();
     }
@@ -109,6 +112,7 @@ public class FichajeFrame extends JFrame {
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         tabs.addTab("Registrar fichaje", UiTheme.wrapCardScroll(buildKioskTab()));
         tabs.addTab("Estado actual y últimos fichajes", UiTheme.wrapCardScroll(buildStatusAndHistoryTab()));
+        tabs.addChangeListener(e -> refreshSilentlyAsync());
 
         content.add(tabs, BorderLayout.CENTER);
         root.add(content, BorderLayout.CENTER);
@@ -180,7 +184,11 @@ public class FichajeFrame extends JFrame {
         empCol.add(UiTheme.fieldLabel("Persona / Empleado"), BorderLayout.NORTH);
         employeeCombo.setMinimumSize(new Dimension(120, 32));
         employeeCombo.setPreferredSize(new Dimension(220, 32));
-        employeeCombo.addActionListener(e -> loadSelectedEmployeeSummaryAsync());
+        employeeCombo.addActionListener(e -> {
+            if (!updatingCombos) {
+                loadSelectedEmployeeSummaryAsync();
+            }
+        });
         empCol.add(employeeCombo, BorderLayout.CENTER);
 
         JPanel origCol = new JPanel(new BorderLayout(0, 4));
@@ -336,15 +344,13 @@ public class FichajeFrame extends JFrame {
         stateInner.add(details, BorderLayout.SOUTH);
         stateCard.add(stateInner, BorderLayout.CENTER);
 
-        // Card 2: Últimos fichajes a ancho completo con altura amplia para lectura cómoda
+        // Card 2: Últimos fichajes a altura completa (un único scroll de página)
         JPanel tableCard = UiTheme.createCard("Últimos fichajes del sistema", "Historial persistente de entradas y salidas");
         JTable table = new ResponsiveTable(recentEventsModel);
         UiTheme.styleTable(table);
         table.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
         UiTheme.configureColumnWidths(table, 135, 200, 90, 95, 160, 220);
-        JScrollPane scroll = new JScrollPane(table);
-        scroll.setPreferredSize(new Dimension(400, 360));
-        tableCard.add(scroll, BorderLayout.CENTER);
+        tableCard.add(UiTheme.wrapTableFullHeight(table), BorderLayout.CENTER);
 
         col.add(stateCard, BorderLayout.NORTH);
         col.add(tableCard, BorderLayout.CENTER);
@@ -435,6 +441,41 @@ public class FichajeFrame extends JFrame {
         });
     }
 
+    private void refreshSilentlyAsync() {
+        Employee currentEmp = selectedEmployee();
+        LocalDate activeDate = resolveActiveDate();
+        new SwingWorker<SilentSnapshot, Void>() {
+            @Override
+            protected SilentSnapshot doInBackground() {
+                HealthStatus health = gateway.checkHealth();
+                List<Employee> employees = gateway.listEmployees();
+                List<ClockEvent> events = gateway.listClockEvents(null, null, null, 15);
+                String targetId = currentEmp != null ? currentEmp.id()
+                        : (employees.isEmpty() ? null : employees.get(0).id());
+                DailyAttendanceSummary summary = null;
+                if (targetId != null && employees.stream().anyMatch(e -> e.id().equals(targetId))) {
+                    summary = gateway.getDailySummary(targetId, activeDate);
+                }
+                return new SilentSnapshot(health, employees, events, summary);
+            }
+
+            @Override
+            protected void done() {
+                try {
+                    SilentSnapshot snap = get();
+                    headerPanel.setHealthOnline(snap.health());
+                    applyEmployees(snap.employees());
+                    renderRecentEvents(snap.events());
+                    if (snap.summary() != null) {
+                        renderSummary(snap.summary());
+                    }
+                } catch (Exception ignored) {
+                    headerPanel.setHealthOffline();
+                }
+            }
+        }.execute();
+    }
+
     public void loadInitialDataSync() {
         HealthStatus health = gateway.checkHealth();
         List<Employee> employees = gateway.listEmployees();
@@ -464,9 +505,14 @@ public class FichajeFrame extends JFrame {
                 toSelect = item;
             }
         }
-        employeeCombo.setModel(model);
-        if (toSelect != null) {
-            employeeCombo.setSelectedItem(toSelect);
+        updatingCombos = true;
+        try {
+            employeeCombo.setModel(model);
+            if (toSelect != null) {
+                employeeCombo.setSelectedItem(toSelect);
+            }
+        } finally {
+            updatingCombos = false;
         }
     }
 
@@ -578,6 +624,7 @@ public class FichajeFrame extends JFrame {
     @Override
     public void dispose() {
         clockTimer.stop();
+        autoSyncTimer.stop();
         super.dispose();
     }
 
@@ -596,5 +643,13 @@ public class FichajeFrame extends JFrame {
     }
 
     private record InitialSnapshot(HealthStatus health, List<Employee> employees, List<ClockEvent> events) {
+    }
+
+    private record SilentSnapshot(
+            HealthStatus health,
+            List<Employee> employees,
+            List<ClockEvent> events,
+            DailyAttendanceSummary summary
+    ) {
     }
 }
