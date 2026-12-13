@@ -157,6 +157,45 @@ public final class UiTheme {
         table.getTableHeader().setBackground(SURFACE_ALT);
         table.getTableHeader().setForeground(TEXT_MUTED);
         table.setAutoCreateRowSorter(true);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+    }
+
+    public static void configureColumnWidths(JTable table, int... widths) {
+        for (int i = 0; i < widths.length && i < table.getColumnModel().getColumnCount(); i++) {
+            var col = table.getColumnModel().getColumn(i);
+            col.setPreferredWidth(widths[i]);
+            col.setMinWidth(Math.max(65, widths[i] - 25));
+        }
+    }
+
+    public static JSplitPane createHorizontalSplit(Component left, Component right, int dividerLocation, double resizeWeight) {
+        JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
+        split.setDividerLocation(dividerLocation);
+        split.setResizeWeight(resizeWeight);
+        split.setContinuousLayout(true);
+        split.setBorder(null);
+        split.setOpaque(false);
+        split.setDividerSize(8);
+        return split;
+    }
+
+    public static void applyResponsiveWindowBounds(JFrame frame, int preferredWidth, int preferredHeight, int minWidth, int minHeight) {
+        Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int width = Math.min(preferredWidth, Math.max(minWidth, screen.width - 40));
+        int height = Math.min(preferredHeight, Math.max(minHeight, screen.height - 40));
+        frame.setMinimumSize(new Dimension(Math.min(minWidth, screen.width - 20), Math.min(minHeight, screen.height - 20)));
+        frame.setSize(width, height);
+        frame.setLocationRelativeTo(null);
+    }
+
+    public static JScrollPane wrapCardScroll(JComponent content) {
+        JScrollPane scroll = new JScrollPane(content);
+        scroll.setBorder(null);
+        scroll.setOpaque(false);
+        scroll.getViewport().setOpaque(false);
+        scroll.getVerticalScrollBar().setUnitIncrement(16);
+        scroll.getHorizontalScrollBar().setUnitIncrement(16);
+        return scroll;
     }
 
     public static JLabel fieldLabel(String text) {

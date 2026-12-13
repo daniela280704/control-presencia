@@ -14,26 +14,27 @@ public class AppHeaderPanel extends JPanel {
     private final JLabel healthPill = new JLabel("Conectando con backend...");
 
     public AppHeaderPanel(String badgeText, String title, String subtitle, String apiBaseUrl, Color accent, Runnable onRefresh) {
-        super(new BorderLayout(16, 0));
+        super(new BorderLayout(12, 0));
         setBackground(UiTheme.SURFACE);
         setBorder(new CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, UiTheme.BORDER),
-                new EmptyBorder(12, 20, 12, 20)
+                new EmptyBorder(10, 16, 10, 16)
         ));
-
-        JPanel left = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 0));
-        left.setOpaque(false);
 
         JLabel mark = new JLabel(badgeText, SwingConstants.CENTER);
         mark.setOpaque(true);
         mark.setBackground(accent);
         mark.setForeground(Color.WHITE);
         mark.setFont(new Font("Segoe UI", Font.BOLD, 15));
-        mark.setPreferredSize(new Dimension(42, 42));
-        left.add(mark);
+        mark.setPreferredSize(new Dimension(40, 40));
+
+        JPanel markWrap = new JPanel(new GridBagLayout());
+        markWrap.setOpaque(false);
+        markWrap.add(mark);
 
         JPanel titles = new JPanel(new GridLayout(2, 1, 0, 2));
         titles.setOpaque(false);
+        titles.setMinimumSize(new Dimension(120, 40));
         JLabel titleLbl = new JLabel(title);
         titleLbl.setFont(UiTheme.FONT_TITLE);
         titleLbl.setForeground(UiTheme.TEXT);
@@ -42,9 +43,8 @@ public class AppHeaderPanel extends JPanel {
         subLbl.setForeground(UiTheme.TEXT_MUTED);
         titles.add(titleLbl);
         titles.add(subLbl);
-        left.add(titles);
 
-        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 4));
         right.setOpaque(false);
 
         healthPill.setOpaque(true);
@@ -58,7 +58,8 @@ public class AppHeaderPanel extends JPanel {
             right.add(refreshBtn);
         }
 
-        add(left, BorderLayout.WEST);
+        add(markWrap, BorderLayout.WEST);
+        add(titles, BorderLayout.CENTER);
         add(right, BorderLayout.EAST);
     }
 
