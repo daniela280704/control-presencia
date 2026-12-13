@@ -59,7 +59,7 @@ public record Schedule(
                     throw new InvalidDataException("Un horario corrido debe tener exactamente 1 tramo horario.");
                 }
                 if (slots.get(0).crossesMidnight()) {
-                    throw new InvalidDataException("Un horario corrido de oficina no cruza medianoche; use SHIFT_GUARD para turnos nocturnos.");
+                    throw new InvalidDataException("Un horario corrido no puede cruzar la medianoche; elige Turnos y guardias para turnos nocturnos.");
                 }
             }
             case SPLIT -> {

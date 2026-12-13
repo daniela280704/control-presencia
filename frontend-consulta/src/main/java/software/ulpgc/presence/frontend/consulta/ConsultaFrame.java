@@ -99,7 +99,7 @@ public class ConsultaFrame extends JFrame {
         this.headerPanel = new AppHeaderPanel(
                 "CI",
                 "Consulta de Presencia e Incidencias",
-                "App 2 (Swing) · Tablero diario, periodos, justificaciones y auditoría",
+                "App 2 · Tablero diario, periodos, justificaciones y auditoría",
                 gateway.baseUrl(),
                 UiTheme.ACCENT_CONSULTA,
                 this::refreshAllAsync
@@ -517,7 +517,7 @@ public class ConsultaFrame extends JFrame {
                     if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
                         try {
                             Files.writeString(chooser.getSelectedFile().toPath(), content, StandardCharsets.UTF_8);
-                            feedbackBanner.showSuccess("Informe exportado (" + format.toUpperCase() + ")",
+                            feedbackBanner.showSuccess("Informe " + format.toUpperCase() + " exportado.",
                                     "Guardado en " + chooser.getSelectedFile().getName());
                         } catch (IOException io) {
                             feedbackBanner.showError(io);
@@ -584,7 +584,7 @@ public class ConsultaFrame extends JFrame {
         actorRow.add(new JLabel("Responsable / Supervisor:"), BorderLayout.NORTH);
         actorRow.add(actorField, BorderLayout.CENTER);
         JPanel noteRow = new JPanel(new BorderLayout(0, 4));
-        noteRow.add(new JLabel(resolveMode ? "Nota de resolución (opcional):" : "Motivo de la justificación:"), BorderLayout.NORTH);
+        noteRow.add(new JLabel(resolveMode ? "Nota de resolución:" : "Motivo de la justificación:"), BorderLayout.NORTH);
         noteRow.add(new JScrollPane(reasonArea), BorderLayout.CENTER);
         form.add(new JLabel("Incidencia: " + inc.id() + " · " + inc.description()), BorderLayout.NORTH);
         form.add(actorRow, BorderLayout.CENTER);

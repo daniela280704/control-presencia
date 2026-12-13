@@ -75,7 +75,8 @@ public class AppHeaderPanel extends JPanel {
 
     public void setHealthOnline(HealthStatus status) {
         String ver = status != null && status.version() != null ? status.version() : "OK";
-        healthPill.setText("● API Online (" + ver + ")");
+        healthPill.setText("● Conectado");
+        healthPill.setToolTipText("Servidor activo · versión " + ver);
         healthPill.setBackground(UiTheme.SUCCESS_BG);
         healthPill.setForeground(UiTheme.SUCCESS);
         healthPill.setBorder(new CompoundBorder(
