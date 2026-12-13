@@ -269,7 +269,7 @@ public class ConsultaFrame extends JFrame {
         actions.setOpaque(false);
         JButton btnJustify = UiTheme.primaryButton("Justificar incidencia seleccionada", UiTheme.ACCENT_CONSULTA);
         btnJustify.addActionListener(e -> handleIncidentAction(false));
-        JButton btnResolve = UiTheme.outlineButton("Marcar como resuelta (PATCH /resolve)");
+        JButton btnResolve = UiTheme.outlineButton("Marcar como resuelta");
         btnResolve.addActionListener(e -> handleIncidentAction(true));
         actions.add(btnJustify);
         actions.add(btnResolve);

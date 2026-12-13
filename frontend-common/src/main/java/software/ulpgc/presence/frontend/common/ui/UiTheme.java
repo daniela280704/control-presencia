@@ -169,13 +169,20 @@ public final class UiTheme {
     }
 
     public static JSplitPane createHorizontalSplit(Component left, Component right, int dividerLocation, double resizeWeight) {
+        if (left instanceof JComponent jc) {
+            jc.setMinimumSize(new Dimension(220, 200));
+        }
+        if (right instanceof JComponent jc) {
+            jc.setMinimumSize(new Dimension(240, 200));
+        }
         JSplitPane split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, right);
         split.setDividerLocation(dividerLocation);
         split.setResizeWeight(resizeWeight);
         split.setContinuousLayout(true);
+        split.setOneTouchExpandable(true);
         split.setBorder(null);
         split.setOpaque(false);
-        split.setDividerSize(8);
+        split.setDividerSize(10);
         return split;
     }
 
