@@ -621,7 +621,7 @@ public class FichajeFrame extends JFrame {
         scheduleValueLabel.setText(s.scheduleName() != null
                 ? s.scheduleName() + " (" + UiFormatters.scheduleTypeLabel(s.scheduleType()) + ")"
                 : "Sin horario asignado");
-        ruleValueLabel.setText(s.ruleApplied() != null ? s.ruleApplied() : "-");
+        ruleValueLabel.setText(UiFormatters.ruleAppliedLabel(s.ruleApplied()));
         workedValueLabel.setText(workedText + "  (" + UiFormatters.formatDeviation(s.deviationMinutes()) + ")");
         slotsValueLabel.setText(UiFormatters.formatSlots(s.expectedSlots()));
 

@@ -9,7 +9,10 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public final class UiFormatters {
@@ -153,6 +156,123 @@ public final class UiFormatters {
 
     public static String formatTime(LocalDateTime dt) {
         return dt != null ? dt.format(TIME_FMT) : "-";
+    }
+
+    private static final Pattern ISO_LOCAL_DATE_TIME = Pattern.compile("(\\d{4}-\\d{2}-\\d{2})T(\\d{2}:\\d{2})(?::\\d{2})?");
+
+    public static String ruleAppliedLabel(String rule) {
+        if (rule == null || rule.isBlank()) return "-";
+        return switch (rule) {
+            case "ContinuousScheduleRule" -> "Regla de horario corrido";
+            case "SplitScheduleRule" -> "Regla de horario partido";
+            case "ShiftGuardScheduleRule" -> "Regla de turnos y guardias";
+            case "NoScheduleRule" -> "Sin horario asignado";
+            case "HolidayRule" -> "Regla de festivo";
+            case "RestDayRule" -> "Día de descanso";
+            default -> rule;
+        };
+    }
+
+    public static String auditActionLabel(String action) {
+        if (action == null || action.isBlank()) return "-";
+        return switch (action) {
+            case "CLOCK_IN" -> "Fichaje de entrada";
+            case "CLOCK_OUT" -> "Fichaje de salida";
+            case "JUSTIFY_INCIDENT" -> "Justificación de incidencia";
+            case "RESOLVE_INCIDENT" -> "Resolución de incidencia";
+            case "CREATE_SCHEDULE" -> "Creación de horario";
+            case "UPDATE_SCHEDULE" -> "Modificación de horario";
+            case "DELETE_SCHEDULE" -> "Eliminación de horario";
+            case "ASSIGN_SCHEDULE" -> "Asignación de horario";
+            case "CREATE_EMPLOYEE" -> "Alta de empleado";
+            case "CREATE_HOLIDAY" -> "Alta de festivo";
+            case "DELETE_HOLIDAY" -> "Eliminación de festivo";
+            case "REGISTER_GUARD_DUTY" -> "Programación de guardia";
+            case "REGISTER_SHIFT_OVERRIDE" -> "Turno puntual";
+            case "REGISTER_REST_COMPENSATION" -> "Saliente de guardia";
+            case "REGISTER_JUSTIFIED_LEAVE" -> "Permiso / Baja";
+            case "DELETE_SHIFT_EXCEPTION" -> "Eliminación de guardia";
+            case "SEED_SAMPLE_DATA" -> "Carga inicial de ejemplo";
+            default -> humanizeUpperCode(action);
+        };
+    }
+
+    public static String auditEntityLabel(String entityType) {
+        if (entityType == null || entityType.isBlank()) return "-";
+        return switch (entityType) {
+            case "CLOCK_EVENT" -> "Fichaje";
+            case "INCIDENT" -> "Incidencia";
+            case "SCHEDULE" -> "Horario";
+            case "SCHEDULE_ASSIGNMENT" -> "Asignación";
+            case "EMPLOYEE" -> "Empleado";
+            case "HOLIDAY" -> "Festivo";
+            case "SHIFT_EXCEPTION" -> "Guardia / Excepción";
+            case "SYSTEM" -> "Sistema";
+            default -> humanizeUpperCode(entityType);
+        };
+    }
+
+    public static String auditActorLabel(String actor) {
+        if (actor == null || actor.isBlank()) return "-";
+        return switch (actor) {
+            case "system-seeder" -> "Sistema";
+            case "admin-horarios" -> "Admin. horarios";
+            default -> actor;
+        };
+    }
+
+    public static String formatAuditDetails(String raw) {
+        if (raw == null || raw.isBlank()) return "-";
+        String s = ISO_LOCAL_DATE_TIME.matcher(raw).replaceAll("$1 $2");
+        s = s.replace("Fichaje IN ", "Fichaje de entrada ")
+                .replace("Fichaje OUT ", "Fichaje de salida ")
+                .replace(" desde KIOSK", " desde Kiosko")
+                .replace(" desde WEB", " desde Web")
+                .replace(" desde MOBILE", " desde Móvil")
+                .replace(" desde TERMINAL", " desde Terminal")
+                .replace("Incidencia LATE_ARRIVAL", "Incidencia de entrada tardía")
+                .replace("Incidencia EARLY_DEPARTURE", "Incidencia de salida anticipada")
+                .replace("Incidencia MISSING_CLOCK_OUT", "Incidencia de salida pendiente")
+                .replace("Incidencia UNSCHEDULED_CLOCK", "Incidencia de fichaje fuera de horario")
+                .replace("Incidencia ABSENCE", "Incidencia de ausencia")
+                .replace("Incidencia OVERTIME", "Incidencia de horas extra")
+                .replace("LATE_ARRIVAL", "Entrada tardía")
+                .replace("EARLY_DEPARTURE", "Salida anticipada")
+                .replace("MISSING_CLOCK_OUT", "Salida pendiente")
+                .replace("UNSCHEDULED_CLOCK", "Fichaje fuera de horario")
+                .replace("ABSENCE", "Ausencia")
+                .replace("OVERTIME", "Horas extra")
+                .replace("(CONTINUOUS)", "(Horario corrido)")
+                .replace("(SPLIT)", "(Horario partido)")
+                .replace("(SHIFT_GUARD)", "(Turnos y guardias)")
+                .replace("GUARD_DUTY", "guardia")
+                .replace("SHIFT_OVERRIDE", "turno puntual")
+                .replace("REST_COMPENSATION", "saliente de guardia")
+                .replace("JUSTIFIED_LEAVE", "permiso / baja")
+                .replace("OFICINA_CENTRAL", "Oficina Central")
+                .replace("RESTAURANTE_ATLANTICO", "Restaurante Atlántico")
+                .replace("HOSPITAL_INSULAR", "Hospital Insular")
+                .replace("para centro ALL", "para todos los centros");
+
+        // Convierte posibles códigos de centro personalizados en MAYÚSCULAS_CON_GUION (ej. RESTAURANTE_NORTE)
+        Matcher m = Pattern.compile("\\b([A-Z]{2,}(?:_[A-Z0-9]{2,})+)\\b").matcher(s);
+        StringBuffer out = new StringBuffer();
+        while (m.find()) {
+            m.appendReplacement(out, Matcher.quoteReplacement(humanizeUpperCode(m.group(1))));
+        }
+        m.appendTail(out);
+        return out.toString();
+    }
+
+    private static String humanizeUpperCode(String code) {
+        String[] parts = code.toLowerCase(Locale.ROOT).split("_");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (parts[i].isEmpty()) continue;
+            if (!sb.isEmpty()) sb.append(' ');
+            sb.append(Character.toUpperCase(parts[i].charAt(0))).append(parts[i].substring(1));
+        }
+        return sb.isEmpty() ? code : sb.toString();
     }
 
     public static String formatInstant(Instant instant) {

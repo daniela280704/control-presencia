@@ -8,6 +8,8 @@ import javax.swing.border.CompoundBorder;
 import javax.swing.border.EmptyBorder;
 import javax.swing.border.LineBorder;
 import java.awt.*;
+import java.awt.event.ComponentAdapter;
+import java.awt.event.ComponentEvent;
 
 public final class UiTheme {
 
@@ -247,10 +249,12 @@ public final class UiTheme {
     }
 
     /**
-     * Envuelve una JTable a su altura completa (sin scroll vertical interno), manteniendo solo
-     * scroll horizontal cuando la ventana es estrecha y reenviando la rueda del ratón al scroll general.
+     * Envuelve una JTable a su altura completa (sin scroll vertical interno), mostrando una barra
+     * de desplazamiento horizontal sincronizada en la parte superior (y también abajo) cuando la
+     * tabla supera el ancho visible, soportando Shift+rueda para desplazarse en horizontal y
+     * reenviando la rueda vertical al scroll general de la página.
      */
-    public static JScrollPane wrapTableFullHeight(JTable table) {
+    public static JComponent wrapTableFullHeight(JTable table) {
         JScrollPane scroll = new JScrollPane(
                 table,
                 ScrollPaneConstants.VERTICAL_SCROLLBAR_NEVER,
@@ -273,10 +277,42 @@ public final class UiTheme {
         scroll.setOpaque(false);
         scroll.getViewport().setBackground(SURFACE);
         scroll.setWheelScrollingEnabled(false);
+        scroll.getHorizontalScrollBar().setUnitIncrement(28);
+        scroll.getHorizontalScrollBar().setBlockIncrement(120);
+
+        JScrollBar topHBar = new JScrollBar(Adjustable.HORIZONTAL);
+        topHBar.setModel(scroll.getHorizontalScrollBar().getModel());
+        topHBar.setUnitIncrement(28);
+        topHBar.setBlockIncrement(120);
+        topHBar.setVisible(false);
+
+        JPanel container = new JPanel(new BorderLayout(0, 4));
+        container.setOpaque(false);
+        container.add(topHBar, BorderLayout.NORTH);
+        container.add(scroll, BorderLayout.CENTER);
+
+        Runnable syncTopBar = () -> {
+            BoundedRangeModel m = scroll.getHorizontalScrollBar().getModel();
+            boolean needsHScroll = m.getMaximum() > m.getMinimum() && m.getExtent() < (m.getMaximum() - m.getMinimum());
+            if (topHBar.isVisible() != needsHScroll) {
+                topHBar.setVisible(needsHScroll);
+                container.revalidate();
+            }
+        };
+
+        scroll.getHorizontalScrollBar().getModel().addChangeListener(e -> syncTopBar.run());
+        scroll.getViewport().addComponentListener(new ComponentAdapter() {
+            @Override
+            public void componentResized(ComponentEvent e) {
+                syncTopBar.run();
+            }
+        });
 
         Runnable revalidateTree = () -> {
+            syncTopBar.run();
             scroll.revalidate();
-            Container parent = scroll.getParent();
+            container.revalidate();
+            Container parent = container.getParent();
             while (parent != null) {
                 parent.revalidate();
                 parent = parent.getParent();
@@ -292,7 +328,13 @@ public final class UiTheme {
         });
 
         scroll.addMouseWheelListener(e -> {
-            Container parent = scroll.getParent();
+            if (e.isShiftDown()) {
+                JScrollBar hBar = scroll.getHorizontalScrollBar();
+                hBar.setValue(hBar.getValue() + (e.getWheelRotation() * 48));
+                e.consume();
+                return;
+            }
+            Container parent = container.getParent();
             while (parent != null && !(parent instanceof JScrollPane)) {
                 parent = parent.getParent();
             }
@@ -300,7 +342,7 @@ public final class UiTheme {
                 parent.dispatchEvent(SwingUtilities.convertMouseEvent(scroll, e, parent));
             }
         });
-        return scroll;
+        return container;
     }
 
     /**
