@@ -19,6 +19,7 @@
         <module>frontend-fichaje</module>
         <module>frontend-consulta</module>
         <module>frontend-horarios</module>
+        <module>frontend-app</module>
     </modules>
 
     <properties>
@@ -43,6 +44,21 @@
             <dependency>
                 <groupId>software.ulpgc</groupId>
                 <artifactId>frontend-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.ulpgc</groupId>
+                <artifactId>frontend-fichaje</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.ulpgc</groupId>
+                <artifactId>frontend-consulta</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>software.ulpgc</groupId>
+                <artifactId>frontend-horarios</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

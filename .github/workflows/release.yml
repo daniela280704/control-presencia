@@ -38,5 +38,6 @@ jobs:
             frontend-fichaje/target/frontend-fichaje-*.jar \
             frontend-consulta/target/frontend-consulta-*.jar \
             frontend-horarios/target/frontend-horarios-*.jar \
+            frontend-app/target/frontend-app-*.jar \
             --title "Control de Presencia ${TAG}" \
             --generate-notes

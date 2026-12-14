@@ -20,6 +20,7 @@ import java.nio.file.Files;
 import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ConsultaFrame extends JFrame {
@@ -30,6 +31,9 @@ public class ConsultaFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private JPanel contentPanel;
+    private Consumer<HealthStatus> onlineCallback;
+    private Runnable offlineCallback;
 
     // Estado compartido
     private Map<String, Employee> employeeMap = new HashMap<>();
@@ -95,6 +99,10 @@ public class ConsultaFrame extends JFrame {
     private final JTable auditTable = new ResponsiveTable(auditModel);
 
     public ConsultaFrame(PresenceGateway gateway) {
+        this(gateway, false);
+    }
+
+    private ConsultaFrame(PresenceGateway gateway, boolean embedded) {
         super("App 2 · Consulta de Presencia e Incidencias — Control de Presencia");
         this.gateway = gateway;
         this.commandBus = new CommandBus(feedbackBanner::showError);
@@ -107,24 +115,63 @@ public class ConsultaFrame extends JFrame {
                 UiTheme.ACCENT_CONSULTA,
                 this::refreshAllAsync
         );
+        this.onlineCallback = headerPanel::setHealthOnline;
+        this.offlineCallback = headerPanel::setHealthOffline;
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        UiTheme.applyResponsiveWindowBounds(this, 1340, 820, 860, 640);
-
-        buildLayout();
-        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+        buildLayout(embedded);
+        if (!embedded) {
+            setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            UiTheme.applyResponsiveWindowBounds(this, 1340, 820, 860, 640);
+            this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+        } else {
+            this.autoSyncTimer = null;
+        }
         refreshAllAsync();
     }
 
-    private void buildLayout() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(UiTheme.BG);
-        root.add(headerPanel, BorderLayout.NORTH);
+    public static PresenceModuleView createModuleView(PresenceGateway gateway) {
+        ConsultaFrame host = new ConsultaFrame(gateway, true);
+        return new PresenceModuleView() {
+            @Override
+            public String moduleKey() { return "CONSULTA"; }
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
-        content.setOpaque(false);
-        content.setBorder(new EmptyBorder(14, 20, 18, 20));
-        content.add(feedbackBanner, BorderLayout.NORTH);
+            @Override
+            public String moduleTitle() { return "Consulta e Incidencias"; }
+
+            @Override
+            public String moduleSubtitle() { return "Tablero diario, periodos, justificaciones y auditoría"; }
+
+            @Override
+            public String moduleBadge() { return "CI"; }
+
+            @Override
+            public Color moduleAccent() { return UiTheme.ACCENT_CONSULTA; }
+
+            @Override
+            public JComponent component() { return host.contentPanel; }
+
+            @Override
+            public void setHealthCallbacks(Consumer<HealthStatus> onOnline, Runnable onOffline) {
+                host.onlineCallback = onOnline != null ? onOnline : h -> {};
+                host.offlineCallback = onOffline != null ? onOffline : () -> {};
+            }
+
+            @Override
+            public void loadInitialDataSync() { host.loadInitialDataSync(); }
+
+            @Override
+            public void refreshSilently() { host.refreshSilentlyAsync(); }
+
+            @Override
+            public void disposeModule() { host.dispose(); }
+        };
+    }
+
+    private void buildLayout(boolean embedded) {
+        contentPanel = new JPanel(new BorderLayout(0, 12));
+        contentPanel.setBackground(UiTheme.BG);
+        contentPanel.setBorder(new EmptyBorder(14, 20, 18, 20));
+        contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
         tabs.setFont(UiTheme.FONT_BOLD);
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
@@ -135,9 +182,14 @@ public class ConsultaFrame extends JFrame {
 
         tabs.addChangeListener(e -> refreshSilentlyAsync());
 
-        content.add(tabs, BorderLayout.CENTER);
-        root.add(content, BorderLayout.CENTER);
-        setContentPane(root);
+        contentPanel.add(tabs, BorderLayout.CENTER);
+        if (!embedded) {
+            JPanel root = new JPanel(new BorderLayout());
+            root.setBackground(UiTheme.BG);
+            root.add(headerPanel, BorderLayout.NORTH);
+            root.add(contentPanel, BorderLayout.CENTER);
+            setContentPane(root);
+        }
     }
 
     private JPanel buildBoardTab() {
@@ -359,7 +411,7 @@ public class ConsultaFrame extends JFrame {
         commandBus.executeAsync(this::fetchFullSnapshot, this::applyFullSnapshot);
     }
 
-    private void refreshSilentlyAsync() {
+    public void refreshSilentlyAsync() {
         new SwingWorker<FullSnapshot, Void>() {
             @Override
             protected FullSnapshot doInBackground() {
@@ -371,7 +423,7 @@ public class ConsultaFrame extends JFrame {
                 try {
                     applyFullSnapshot(get());
                 } catch (Exception ignored) {
-                    headerPanel.setHealthOffline();
+                    offlineCallback.run();
                 }
             }
         }.execute();
@@ -411,7 +463,7 @@ public class ConsultaFrame extends JFrame {
     }
 
     private void applyFullSnapshot(FullSnapshot snapshot) {
-        headerPanel.setHealthOnline(snapshot.health());
+        onlineCallback.accept(snapshot.health());
         applyEmployees(snapshot.employees());
         currentBoard = snapshot.board();
         renderBoardTable();
@@ -431,7 +483,7 @@ public class ConsultaFrame extends JFrame {
         PeriodAttendanceReport report = employees.isEmpty() ? null : gateway.getPeriodReport(
                 employees.get(0).id(), LocalDate.now().minusDays(5), LocalDate.now());
 
-        headerPanel.setHealthOnline(health);
+        onlineCallback.accept(health);
         applyEmployees(employees);
         currentBoard = board;
         renderBoardTable();
@@ -479,7 +531,9 @@ public class ConsultaFrame extends JFrame {
 
     @Override
     public void dispose() {
-        autoSyncTimer.stop();
+        if (autoSyncTimer != null) {
+            autoSyncTimer.stop();
+        }
         super.dispose();
     }
 
@@ -613,7 +667,7 @@ public class ConsultaFrame extends JFrame {
                 content -> {
                     JFileChooser chooser = new JFileChooser();
                     chooser.setSelectedFile(new java.io.File("informe-" + item.employee().code() + "-" + from + "." + format));
-                    if (chooser.showSaveDialog(this) == JFileChooser.APPROVE_OPTION) {
+                    if (chooser.showSaveDialog(SwingUtilities.getWindowAncestor(tabs)) == JFileChooser.APPROVE_OPTION) {
                         try {
                             Files.writeString(chooser.getSelectedFile().toPath(), content, StandardCharsets.UTF_8);
                             feedbackBanner.showSuccess("Informe " + format.toUpperCase() + " exportado.",
@@ -690,7 +744,7 @@ public class ConsultaFrame extends JFrame {
         form.add(noteRow, BorderLayout.SOUTH);
 
         int res = JOptionPane.showConfirmDialog(
-                this,
+                SwingUtilities.getWindowAncestor(tabs),
                 form,
                 resolveMode ? "Resolver incidencia" : "Justificar incidencia",
                 JOptionPane.OK_CANCEL_OPTION,
