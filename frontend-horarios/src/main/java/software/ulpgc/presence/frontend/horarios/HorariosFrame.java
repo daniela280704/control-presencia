@@ -841,12 +841,7 @@ public class HorariosFrame extends JFrame {
             ScheduleType type = entry.getKey();
             JButton btn = entry.getValue();
             if (type == activeType) {
-                Color activeColor = switch (type) {
-                    case CONTINUOUS -> UiTheme.ACCENT_FICHAJE;
-                    case SPLIT -> UiTheme.ACCENT_HORARIOS;
-                    case SHIFT_GUARD -> UiTheme.PURPLE;
-                };
-                btn.setBackground(activeColor);
+                btn.setBackground(UiTheme.PRIMARY);
                 btn.setForeground(Color.WHITE);
             } else {
                 btn.setBackground(UiTheme.SURFACE);
