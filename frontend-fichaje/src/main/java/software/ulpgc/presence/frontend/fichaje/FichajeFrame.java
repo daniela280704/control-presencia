@@ -156,8 +156,7 @@ public class FichajeFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        tabs.setFont(UiTheme.FONT_BOLD);
-        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        UiTheme.styleTabs(tabs, UiTheme.ACCENT_FICHAJE);
         tabs.addTab("Registrar fichaje", UiTheme.wrapCardScroll(buildKioskTab()));
         tabs.addTab("Estado actual y últimos fichajes", UiTheme.wrapCardScroll(buildStatusAndHistoryTab()));
         tabs.addChangeListener(e -> refreshSilentlyAsync());
