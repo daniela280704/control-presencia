@@ -173,8 +173,7 @@ public class ConsultaFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 20, 18, 20));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        tabs.setFont(UiTheme.FONT_BOLD);
-        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        UiTheme.styleTabs(tabs, UiTheme.ACCENT_CONSULTA);
         tabs.addTab("Tablero de Presencia", UiTheme.wrapCardScroll(buildBoardTab()));
         tabs.addTab("Persona y Periodo", UiTheme.wrapCardScroll(buildPeriodTab()));
         tabs.addTab("Incidencias y Justificaciones", UiTheme.wrapCardScroll(buildIncidentsTab()));

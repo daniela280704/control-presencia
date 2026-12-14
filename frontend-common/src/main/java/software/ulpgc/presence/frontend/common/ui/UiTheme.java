@@ -168,6 +168,17 @@ public final class UiTheme {
         return btn;
     }
 
+    public static void styleTabs(JTabbedPane tabs, Color accent) {
+        tabs.setFont(FONT_BOLD);
+        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        String hex = String.format("#%06X", accent.getRGB() & 0xFFFFFF);
+        tabs.putClientProperty("FlatLaf.style",
+                "selectedForeground: " + hex
+                        + "; underlineColor: " + hex
+                        + "; inactiveUnderlineColor: " + hex
+                        + "; focusColor: " + hex);
+    }
+
     public static void styleTable(JTable table) {
         table.setRowHeight(38);
         table.setFont(FONT_BODY);
