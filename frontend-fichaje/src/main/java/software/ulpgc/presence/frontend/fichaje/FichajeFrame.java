@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public class FichajeFrame extends JFrame {
 
@@ -33,9 +34,13 @@ public class FichajeFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private final CardLayout embeddedCards = new CardLayout();
+    private final JPanel embeddedCardPanel = new JPanel(embeddedCards);
+    private final boolean embeddedMode;
     private JPanel contentPanel;
     private Consumer<HealthStatus> onlineCallback;
     private Runnable offlineCallback;
+    private IntConsumer submoduleListener = idx -> {};
 
     private final JLabel clockTimeLabel = new JLabel("00:00:00", SwingConstants.CENTER);
     private final JLabel clockDateLabel = new JLabel("", SwingConstants.CENTER);
@@ -79,6 +84,7 @@ public class FichajeFrame extends JFrame {
     private FichajeFrame(PresenceGateway gateway, boolean embedded) {
         super("App 1 · Terminal de Registro de Asistencia — Control de Presencia");
         this.gateway = gateway;
+        this.embeddedMode = embedded;
         this.commandBus = new CommandBus(feedbackBanner::showError);
 
         for (ClockOrigin origin : ClockOrigin.values()) {
@@ -131,6 +137,19 @@ public class FichajeFrame extends JFrame {
             public Color moduleAccent() { return UiTheme.ACCENT_FICHAJE; }
 
             @Override
+            public List<String> submoduleNames() {
+                return List.of("Registrar fichaje", "Estado y últimos fichajes");
+            }
+
+            @Override
+            public void selectSubmodule(int index) { host.navigateToSubmodule(index, false); }
+
+            @Override
+            public void setSubmoduleSelectionListener(IntConsumer listener) {
+                host.submoduleListener = listener != null ? listener : i -> {};
+            }
+
+            @Override
             public JComponent component() { return host.contentPanel; }
 
             @Override
@@ -156,18 +175,39 @@ public class FichajeFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        UiTheme.styleTabs(tabs, UiTheme.ACCENT_FICHAJE);
-        tabs.addTab("Registrar fichaje", UiTheme.wrapCardScroll(buildKioskTab()));
-        tabs.addTab("Estado actual y últimos fichajes", UiTheme.wrapCardScroll(buildStatusAndHistoryTab()));
-        tabs.addChangeListener(e -> refreshSilentlyAsync());
+        JScrollPane sub0 = UiTheme.wrapCardScroll(buildKioskTab());
+        JScrollPane sub1 = UiTheme.wrapCardScroll(buildStatusAndHistoryTab());
 
-        contentPanel.add(tabs, BorderLayout.CENTER);
-        if (!embedded) {
+        if (embedded) {
+            embeddedCardPanel.setBackground(UiTheme.BG);
+            embeddedCardPanel.add(sub0, "0");
+            embeddedCardPanel.add(sub1, "1");
+            embeddedCards.show(embeddedCardPanel, "0");
+            contentPanel.add(embeddedCardPanel, BorderLayout.CENTER);
+        } else {
+            UiTheme.styleTabs(tabs, UiTheme.ACCENT_FICHAJE);
+            tabs.addTab("Registrar fichaje", sub0);
+            tabs.addTab("Estado actual y últimos fichajes", sub1);
+            tabs.addChangeListener(e -> refreshSilentlyAsync());
+            contentPanel.add(tabs, BorderLayout.CENTER);
+
             JPanel root = new JPanel(new BorderLayout());
             root.setBackground(UiTheme.BG);
             root.add(headerPanel, BorderLayout.NORTH);
             root.add(contentPanel, BorderLayout.CENTER);
             setContentPane(root);
+        }
+    }
+
+    private void navigateToSubmodule(int index, boolean notifyExternal) {
+        if (embeddedMode) {
+            embeddedCards.show(embeddedCardPanel, String.valueOf(index));
+            if (notifyExternal) {
+                submoduleListener.accept(index);
+            }
+            refreshSilentlyAsync();
+        } else {
+            tabs.setSelectedIndex(index);
         }
     }
 
@@ -309,7 +349,7 @@ public class FichajeFrame extends JFrame {
         footerTools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
 
         JButton btnViewDetail = UiTheme.outlineButton("Ver estado y últimos fichajes →");
-        btnViewDetail.addActionListener(e -> tabs.setSelectedIndex(1));
+        btnViewDetail.addActionListener(e -> navigateToSubmodule(1, true));
         footerTools.add(btnViewDetail);
         stack.add(footerTools);
 
