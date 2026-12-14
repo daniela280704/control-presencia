@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
 import java.util.List;
+import java.util.function.Consumer;
 
 public class HorariosFrame extends JFrame {
 
@@ -30,6 +31,9 @@ public class HorariosFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private JPanel contentPanel;
+    private Consumer<HealthStatus> onlineCallback;
+    private Runnable offlineCallback;
 
     private List<Employee> employees = List.of();
     private List<Schedule> schedules = List.of();
@@ -110,6 +114,10 @@ public class HorariosFrame extends JFrame {
     private final JTable holidaysTable = new ResponsiveTable(holidaysModel);
 
     public HorariosFrame(PresenceGateway gateway) {
+        this(gateway, false);
+    }
+
+    private HorariosFrame(PresenceGateway gateway, boolean embedded) {
         super("App 3 · Definición de Horarios, Turnos y Guardias — Control de Presencia");
         this.gateway = gateway;
         this.commandBus = new CommandBus(feedbackBanner::showError);
@@ -122,6 +130,8 @@ public class HorariosFrame extends JFrame {
                 UiTheme.ACCENT_HORARIOS,
                 this::refreshAllAsync
         );
+        this.onlineCallback = headerPanel::setHealthOnline;
+        this.offlineCallback = headerPanel::setHealthOffline;
 
         schTypeCombo.setRenderer(new DefaultListCellRenderer() {
             @Override
@@ -156,24 +166,61 @@ public class HorariosFrame extends JFrame {
         empCenterCombo.setRenderer(centerRenderer);
         holCenterCombo.setRenderer(centerRenderer);
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        UiTheme.applyResponsiveWindowBounds(this, 1180, 780, 640, 600);
-
-        buildLayout();
+        buildLayout(embedded);
         applyPreset(ScheduleType.CONTINUOUS);
-        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+        if (!embedded) {
+            setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            UiTheme.applyResponsiveWindowBounds(this, 1180, 780, 640, 600);
+            this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+        } else {
+            this.autoSyncTimer = null;
+        }
         refreshAllAsync();
     }
 
-    private void buildLayout() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(UiTheme.BG);
-        root.add(headerPanel, BorderLayout.NORTH);
+    public static PresenceModuleView createModuleView(PresenceGateway gateway) {
+        HorariosFrame host = new HorariosFrame(gateway, true);
+        return new PresenceModuleView() {
+            @Override
+            public String moduleKey() { return "HORARIOS"; }
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
-        content.setOpaque(false);
-        content.setBorder(new EmptyBorder(14, 18, 16, 18));
-        content.add(feedbackBanner, BorderLayout.NORTH);
+            @Override
+            public String moduleTitle() { return "Horarios y Guardias"; }
+
+            @Override
+            public String moduleSubtitle() { return "Horario corrido, partido, turnos rotatorios, guardias y festivos"; }
+
+            @Override
+            public String moduleBadge() { return "HG"; }
+
+            @Override
+            public Color moduleAccent() { return UiTheme.ACCENT_HORARIOS; }
+
+            @Override
+            public JComponent component() { return host.contentPanel; }
+
+            @Override
+            public void setHealthCallbacks(Consumer<HealthStatus> onOnline, Runnable onOffline) {
+                host.onlineCallback = onOnline != null ? onOnline : h -> {};
+                host.offlineCallback = onOffline != null ? onOffline : () -> {};
+            }
+
+            @Override
+            public void loadInitialDataSync() { host.loadInitialDataSync(); }
+
+            @Override
+            public void refreshSilently() { host.refreshSilentlyAsync(); }
+
+            @Override
+            public void disposeModule() { host.dispose(); }
+        };
+    }
+
+    private void buildLayout(boolean embedded) {
+        contentPanel = new JPanel(new BorderLayout(0, 12));
+        contentPanel.setBackground(UiTheme.BG);
+        contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
+        contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
         tabs.setFont(UiTheme.FONT_BOLD);
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
@@ -182,9 +229,14 @@ public class HorariosFrame extends JFrame {
         tabs.addTab("Turnos, Guardias y Excepciones", buildExceptionsTab());
         tabs.addTab("Calendario de Festivos", buildHolidaysTab());
 
-        content.add(tabs, BorderLayout.CENTER);
-        root.add(content, BorderLayout.CENTER);
-        setContentPane(root);
+        contentPanel.add(tabs, BorderLayout.CENTER);
+        if (!embedded) {
+            JPanel root = new JPanel(new BorderLayout());
+            root.setBackground(UiTheme.BG);
+            root.add(headerPanel, BorderLayout.NORTH);
+            root.add(contentPanel, BorderLayout.CENTER);
+            setContentPane(root);
+        }
     }
 
     // ==================== TAB 1: HORARIOS ====================
@@ -860,7 +912,7 @@ public class HorariosFrame extends JFrame {
         }
         Schedule sel = schedules.get(schedulesTable.convertRowIndexToModel(viewRow));
         int confirm = JOptionPane.showConfirmDialog(
-                this,
+                SwingUtilities.getWindowAncestor(tabs),
                 "¿Eliminar el horario \"" + sel.code() + " · " + sel.name() + "\"?\nSe eliminarán también sus asignaciones vinculadas.",
                 "Confirmar eliminación",
                 JOptionPane.YES_NO_OPTION,
@@ -1021,7 +1073,7 @@ public class HorariosFrame extends JFrame {
         ), this::applyAllData);
     }
 
-    private void refreshSilentlyAsync() {
+    public void refreshSilentlyAsync() {
         if (editingScheduleId != null) {
             return;
         }
@@ -1043,7 +1095,7 @@ public class HorariosFrame extends JFrame {
                 try {
                     applyAllData(get());
                 } catch (Exception ignored) {
-                    headerPanel.setHealthOffline();
+                    offlineCallback.run();
                 }
             }
         }.execute();
@@ -1051,7 +1103,9 @@ public class HorariosFrame extends JFrame {
 
     @Override
     public void dispose() {
-        autoSyncTimer.stop();
+        if (autoSyncTimer != null) {
+            autoSyncTimer.stop();
+        }
         super.dispose();
     }
 
@@ -1068,7 +1122,7 @@ public class HorariosFrame extends JFrame {
     }
 
     private void applyAllData(AllData data) {
-        headerPanel.setHealthOnline(data.health());
+        onlineCallback.accept(data.health());
         employees = data.employees();
         schedules = data.schedules();
         shiftExceptions = data.exceptions();

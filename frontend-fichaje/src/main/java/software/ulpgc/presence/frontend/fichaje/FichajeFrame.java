@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class FichajeFrame extends JFrame {
 
@@ -32,6 +33,9 @@ public class FichajeFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private JPanel contentPanel;
+    private Consumer<HealthStatus> onlineCallback;
+    private Runnable offlineCallback;
 
     private final JLabel clockTimeLabel = new JLabel("00:00:00", SwingConstants.CENTER);
     private final JLabel clockDateLabel = new JLabel("", SwingConstants.CENTER);
@@ -69,6 +73,10 @@ public class FichajeFrame extends JFrame {
     private final Timer autoSyncTimer;
 
     public FichajeFrame(PresenceGateway gateway) {
+        this(gateway, false);
+    }
+
+    private FichajeFrame(PresenceGateway gateway, boolean embedded) {
         super("App 1 · Terminal de Registro de Asistencia — Control de Presencia");
         this.gateway = gateway;
         this.commandBus = new CommandBus(feedbackBanner::showError);
@@ -85,28 +93,68 @@ public class FichajeFrame extends JFrame {
                 UiTheme.ACCENT_FICHAJE,
                 this::refreshAllAsync
         );
+        this.onlineCallback = headerPanel::setHealthOnline;
+        this.offlineCallback = headerPanel::setHealthOffline;
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        UiTheme.applyResponsiveWindowBounds(this, 1080, 780, 620, 620);
-
-        buildLayout();
+        buildLayout(embedded);
         this.clockTimer = new Timer(1000, e -> updateClockDisplay());
         updateClockDisplay();
         clockTimer.start();
-        this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+
+        if (!embedded) {
+            setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+            UiTheme.applyResponsiveWindowBounds(this, 1080, 780, 620, 620);
+            this.autoSyncTimer = UiTheme.attachAutoSync(this, this::refreshSilentlyAsync, 8000);
+        } else {
+            this.autoSyncTimer = null;
+        }
 
         refreshAllAsync();
     }
 
-    private void buildLayout() {
-        JPanel root = new JPanel(new BorderLayout());
-        root.setBackground(UiTheme.BG);
-        root.add(headerPanel, BorderLayout.NORTH);
+    public static PresenceModuleView createModuleView(PresenceGateway gateway) {
+        FichajeFrame host = new FichajeFrame(gateway, true);
+        return new PresenceModuleView() {
+            @Override
+            public String moduleKey() { return "FICHAJE"; }
 
-        JPanel content = new JPanel(new BorderLayout(0, 12));
-        content.setOpaque(false);
-        content.setBorder(new EmptyBorder(14, 18, 16, 18));
-        content.add(feedbackBanner, BorderLayout.NORTH);
+            @Override
+            public String moduleTitle() { return "Registro de Asistencia"; }
+
+            @Override
+            public String moduleSubtitle() { return "Entradas, salidas y estado en tiempo real"; }
+
+            @Override
+            public String moduleBadge() { return "CP"; }
+
+            @Override
+            public Color moduleAccent() { return UiTheme.ACCENT_FICHAJE; }
+
+            @Override
+            public JComponent component() { return host.contentPanel; }
+
+            @Override
+            public void setHealthCallbacks(Consumer<HealthStatus> onOnline, Runnable onOffline) {
+                host.onlineCallback = onOnline != null ? onOnline : h -> {};
+                host.offlineCallback = onOffline != null ? onOffline : () -> {};
+            }
+
+            @Override
+            public void loadInitialDataSync() { host.loadInitialDataSync(); }
+
+            @Override
+            public void refreshSilently() { host.refreshSilentlyAsync(); }
+
+            @Override
+            public void disposeModule() { host.dispose(); }
+        };
+    }
+
+    private void buildLayout(boolean embedded) {
+        contentPanel = new JPanel(new BorderLayout(0, 12));
+        contentPanel.setBackground(UiTheme.BG);
+        contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
+        contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
         tabs.setFont(UiTheme.FONT_BOLD);
         tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
@@ -114,9 +162,14 @@ public class FichajeFrame extends JFrame {
         tabs.addTab("Estado actual y últimos fichajes", UiTheme.wrapCardScroll(buildStatusAndHistoryTab()));
         tabs.addChangeListener(e -> refreshSilentlyAsync());
 
-        content.add(tabs, BorderLayout.CENTER);
-        root.add(content, BorderLayout.CENTER);
-        setContentPane(root);
+        contentPanel.add(tabs, BorderLayout.CENTER);
+        if (!embedded) {
+            JPanel root = new JPanel(new BorderLayout());
+            root.setBackground(UiTheme.BG);
+            root.add(headerPanel, BorderLayout.NORTH);
+            root.add(contentPanel, BorderLayout.CENTER);
+            setContentPane(root);
+        }
     }
 
     private JPanel buildKioskTab() {
@@ -434,14 +487,14 @@ public class FichajeFrame extends JFrame {
             List<ClockEvent> events = gateway.listClockEvents(null, null, null, 15);
             return new InitialSnapshot(health, employees, events);
         }, snapshot -> {
-            headerPanel.setHealthOnline(snapshot.health());
+            onlineCallback.accept(snapshot.health());
             applyEmployees(snapshot.employees());
             renderRecentEvents(snapshot.events());
             loadSelectedEmployeeSummaryAsync();
         });
     }
 
-    private void refreshSilentlyAsync() {
+    public void refreshSilentlyAsync() {
         Employee currentEmp = selectedEmployee();
         LocalDate activeDate = resolveActiveDate();
         new SwingWorker<SilentSnapshot, Void>() {
@@ -463,14 +516,14 @@ public class FichajeFrame extends JFrame {
             protected void done() {
                 try {
                     SilentSnapshot snap = get();
-                    headerPanel.setHealthOnline(snap.health());
+                    onlineCallback.accept(snap.health());
                     applyEmployees(snap.employees());
                     renderRecentEvents(snap.events());
                     if (snap.summary() != null) {
                         renderSummary(snap.summary());
                     }
                 } catch (Exception ignored) {
-                    headerPanel.setHealthOffline();
+                    offlineCallback.run();
                 }
             }
         }.execute();
@@ -484,7 +537,7 @@ public class FichajeFrame extends JFrame {
                 ? null
                 : gateway.getDailySummary(employees.get(0).id(), LocalDate.now());
 
-        headerPanel.setHealthOnline(health);
+        onlineCallback.accept(health);
         applyEmployees(employees);
         renderRecentEvents(events);
         if (summary != null) {
@@ -624,7 +677,9 @@ public class FichajeFrame extends JFrame {
     @Override
     public void dispose() {
         clockTimer.stop();
-        autoSyncTimer.stop();
+        if (autoSyncTimer != null) {
+            autoSyncTimer.stop();
+        }
         super.dispose();
     }
 

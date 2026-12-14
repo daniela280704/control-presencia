@@ -41,7 +41,7 @@ jobs:
         if: always()
         run: |
           echo "### Resumen de pruebas Maven (JDK 17)" >> "$GITHUB_STEP_SUMMARY"
-          for report in presence-core/target/surefire-reports/*.txt backend/target/surefire-reports/*.txt frontend-common/target/surefire-reports/*.txt frontend-fichaje/target/surefire-reports/*.txt frontend-consulta/target/surefire-reports/*.txt frontend-horarios/target/surefire-reports/*.txt; do
+          for report in presence-core/target/surefire-reports/*.txt backend/target/surefire-reports/*.txt frontend-common/target/surefire-reports/*.txt frontend-fichaje/target/surefire-reports/*.txt frontend-consulta/target/surefire-reports/*.txt frontend-horarios/target/surefire-reports/*.txt frontend-app/target/surefire-reports/*.txt; do
             if [ -f "$report" ]; then
               echo "- \`$(basename "$report")\`: $(grep -E 'Tests run:' "$report" | tail -n 1)" >> "$GITHUB_STEP_SUMMARY"
             fi
@@ -93,7 +93,7 @@ jobs:
             '^import (java\.sql|org\.sqlite|io\.javalin|software\.ulpgc\.presence\.(application|infrastructure))' \
             'frontend-common/src/main/java/'
 
-          for app in frontend-fichaje frontend-consulta frontend-horarios; do
+          for app in frontend-fichaje frontend-consulta frontend-horarios frontend-app; do
             check_forbidden "$app (sin acceso a BD, HttpClient directo ni backend)" \
               '^import (java\.sql|org\.sqlite|java\.net\.http|io\.javalin|software\.ulpgc\.presence\.(application|infrastructure))' \
               "${app}/src/main/java/"

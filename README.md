@@ -71,9 +71,20 @@ Al arrancar, el backend:
 - Si la base de datos está vacía (`CONTROL_PRESENCIA_SEED=true`), carga **datos iniciales ficticios** (sin datos personales reales): 3 horarios (Oficina corrido, Restaurante partido, Hospital turnos/guardias), 7 empleados de prueba (incluido `emp-sin-horario` para pruebas de error), festivos, guardias/turnos nocturnos y fichajes de ejemplo.
 - Expone el endpoint de salud en `http://localhost:8080/api/health`.
 
-### 3.3. Arrancar las tres aplicaciones frontend independientes (Java Swing + FlatLaf)
+### 3.3. Arrancar el frontend (ventana unificada o 3 aplicaciones independientes)
 
-Cada aplicación frontend es un **módulo Maven independiente** que puede ejecutarse en su propio proceso desde terminal o pulsando ▶ *Run* en su clase `*Main` dentro de IntelliJ IDEA:
+El proyecto ofrece **dos modos de ejecución** sobre los mismos 3 módulos desacoplados (Java Swing + FlatLaf):
+
+**Opción A — Aplicación unificada con los 3 módulos en una sola ventana (recomendada para demo y uso diario):**
+
+```bash
+# Terminal 2 — Ventana unificada con los 3 módulos (Registro, Consulta y Horarios)
+mvn -pl frontend-app exec:java
+```
+
+O en **IntelliJ IDEA**: pulsa ▶ *Run* en `frontend-app/.../PresenceDesktopMain.java`.
+
+**Opción B — Ejecutar cada módulo frontend en su propia ventana independiente:**
 
 ```bash
 # Terminal 2 — App 1: Registro de Asistencia (Kiosko de fichaje)
@@ -88,9 +99,10 @@ mvn -pl frontend-horarios exec:java
 
 | Módulo Frontend | Clase Principal | Responsabilidad |
 | --- | --- | --- |
-| **`frontend-fichaje`** | `FichajeMain` | Terminal de fichaje (`IN`/`OUT`), reloj en vivo, modo fecha/hora manual, estado actual con regla aplicada y verificador rápido de errores de contrato |
+| **`frontend-app`** | `PresenceDesktopMain` | Contenedor unificado que integra los 3 módulos en una sola ventana con selector superior y sincronización automática en vivo |
+| **`frontend-fichaje`** | `FichajeMain` | Terminal de fichaje (Entrada / Salida), reloj en vivo, selectores visuales de fecha y hora manual, estado actual con regla aplicada e historial de fichajes |
 | **`frontend-consulta`** | `ConsultaMain` | Tablero de presencia diaria con KPIs, informe por persona y periodo con exportación CSV/JSON, gestión de incidencias (filtros + Justificar + Resolver) y auditoría |
-| **`frontend-horarios`** | `HorariosMain` | Creación, edición (`PUT`) y eliminación (`DELETE`) de horarios (corrido, partido, turnos/guardias), empleados/asignaciones, guardias/excepciones y festivos |
+| **`frontend-horarios`** | `HorariosMain` | Creación, edición (`PUT`) y eliminación (`DELETE`) de horarios (corrido, partido, turnos/guardias) con vistas separadas, empleados/asignaciones, guardias/excepciones y festivos |
 
 ### 3.4. Configuración parametrizable (sin rutas absolutas)
 
@@ -115,7 +127,7 @@ mvn -pl frontend-fichaje exec:java -Dexec.args="--server=http://localhost:9090"
 
 ## 4. Estructura del repositorio y módulos Maven
 
-La separación en **6 módulos Maven** garantiza en tiempo de compilación que el dominio es 100 % puro y que ningún frontend puede acceder al backend ni a SQLite:
+La separación en **7 módulos Maven** garantiza en tiempo de compilación que el dominio es 100 % puro y que ningún frontend puede acceder al backend ni a SQLite:
 
 ```text
 control-presencia/
@@ -162,12 +174,13 @@ control-presencia/
 │       │   ├── adapter/http/                   # HttpPresenceGateway (java.net.http.HttpClient + Jackson)
 │       │   ├── command/                        # Command, CommandBus (Patrón Command + SwingWorker)
 │       │   ├── config/                         # FrontendConfig (--server=...)
-│       │   └── ui/                             # UiTheme, UiFormatters, AppHeaderPanel, FeedbackBanner, BadgeTableCellRenderer
+│       │   └── ui/                             # UiTheme, UiFormatters, AppHeaderPanel, FeedbackBanner, BadgeTableCellRenderer, PresenceModuleView, DatePickerField, TimePickerField, DateTimePickerField, TimeCellEditor, ResponsiveTable, WrapLayout
 │       └── test/java/software/ulpgc/presence/frontend/common/
 │           └── HttpPresenceGatewayTest.java
-├── frontend-fichaje/                           # Módulo 4 (App 1): FichajeMain + FichajeFrame
-├── frontend-consulta/                          # Módulo 5 (App 2): ConsultaMain + ConsultaFrame
-└── frontend-horarios/                          # Módulo 6 (App 3): HorariosMain + HorariosFrame
+├── frontend-fichaje/                           # Módulo 4 (App 1): FichajeMain + FichajeFrame (standalone o embebible)
+├── frontend-consulta/                          # Módulo 5 (App 2): ConsultaMain + ConsultaFrame (standalone o embebible)
+├── frontend-horarios/                          # Módulo 6 (App 3): HorariosMain + HorariosFrame (standalone o embebible)
+└── frontend-app/                               # Módulo 7 (App Unificada): PresenceDesktopMain + PresenceDesktopFrame (reúne los 3 módulos)
 ```
 
 ---
@@ -265,7 +278,7 @@ El diseño refleja explícitamente los 12 temas de teoría de la asignatura:
 
 | Categoría | Concepto aplicado | Ubicación concreta en el proyecto |
 | --- | --- | --- |
-| **Fundamentos** | Alta cohesión, bajo acoplamiento, modularidad, abstracción y código expresivo | 6 módulos Maven aislados (`presence-core`, `backend`, `frontend-common` y 3 apps Swing) |
+| **Fundamentos** | Alta cohesión, bajo acoplamiento, modularidad, abstracción y código expresivo | 7 módulos Maven aislados (`presence-core`, `backend`, `frontend-common`, 3 módulos Swing independientes y shell unificado `frontend-app`) |
 | **Principios SOLID** | **SRP** (Responsabilidad única) | Reglas separadas por tipo de horario; auditoría y escritura de ficheros extraídas de `RegisterClockEventService` |
 | **Principios SOLID** | **OCP** (Abierto/Cerrado) y **Polimorfismo** | `ScheduleEvaluationRule` + `ScheduleRuleRegistry` en dominio; `Command` + `CommandBus` en las vistas Swing |
 | **Principios SOLID** | **LSP** (Sustitución de Liskov) | Cualquier implementación de `ScheduleEvaluationRule`, `*Repository`, `ClockEventObserver`, `PresenceGateway` o `RegisterClockEventUseCase` es intercambiable |
@@ -510,7 +523,7 @@ Todas las excepciones de dominio se devuelven en un formato uniforme que `HttpPr
   "timestamp": "2026-12-09T10:15:00Z",
   "status": 409,
   "errorCode": "INCOHERENT_CLOCK_EVENT",
-  "message": "Fichaje incoherente: no se puede registrar una SALIDA sin una ENTRADA abierta previa.",
+  "message": "No se puede registrar una salida sin tener una entrada abierta previamente.",
   "path": "/api/clock-events"
 }
 ```
@@ -544,8 +557,13 @@ Se ha incorporado una ampliación cohesionada orientada a la operación real de 
 
 ## 11. Capturas obligatorias
 
+### 11.0. Aplicación unificada con los 3 módulos (`frontend-app` · `PresenceDesktopMain`)
+Muestra la ventana principal unificada con el selector superior de módulos (*Registro de Asistencia*, *Consulta e Incidencias*, *Horarios y Guardias*), indicador de estado en vivo (`● Conectado`) y sincronización automática al cambiar de módulo.
+
+![Aplicación unificada con 3 módulos](docs/screenshots/05-aplicacion-unificada.png)
+
 ### 11.1. App 1 — Registro de asistencia (`frontend-fichaje` · `FichajeMain`)
-Muestra el terminal de fichaje Swing + FlatLaf (reloj en tiempo real, selección de persona y origen, modo fecha/hora manual, verificador rápido de errores de contrato), el estado en tiempo real con la regla de dominio aplicada y los últimos fichajes persistidos.
+Muestra el terminal de fichaje Swing + FlatLaf (reloj digital en tiempo real, selección de persona y origen, modo fecha/hora manual con calendario y selector visual de hora, botones de entrada y salida) y pestaña de estado actual con la regla de dominio aplicada e historial persistido de fichajes.
 
 ![Registro de asistencia](docs/screenshots/01-registro-asistencia.png)
 
@@ -559,7 +577,7 @@ Vista de la pestaña **Incidencias y Justificaciones** (idea propia), mostrando 
 ![Incidencias y justificaciones](docs/screenshots/04-incidencias-justificacion.png)
 
 ### 11.3. App 3 — Definición de horarios, turnos y guardias (`frontend-horarios` · `HorariosMain`)
-Muestra el formulario de creación/edición de horarios con plantillas rápidas (Oficina Corrido, Restaurante Partido, Hospital Turnos/Guardia), constructor de tramos con soporte `+1d` y la tabla de horarios configurados con acciones de edición (`PUT`) y eliminación (`DELETE`).
+Muestra la vista de horarios configurados con badges por tipo de horario y acciones dedicadas (**+ Nuevo horario**, **Editar** y **Eliminar**), que abren el formulario de alta/edición con plantillas rápidas (Oficina, Restaurante Partido, Hospital 24h) y editor visual de tramos con soporte de cruce de medianoche.
 
 ![Definición de horarios](docs/screenshots/03-definicion-horarios.png)
 
@@ -592,14 +610,15 @@ La suite de **16 pruebas JUnit 5** repartidas en los módulos valida dominio pur
 
 1. Compilar e instalar módulos: `mvn clean install`.
 2. Arrancar el backend: `mvn -pl backend exec:java` (o ▶ `ApplicationMain` en IntelliJ).
-3. Arrancar `frontend-horarios` (`mvn -pl frontend-horarios exec:java`) y verificar los 3 horarios cargados (`HOR-OFI-01`, `HOR-RES-01`, `HOR-HOS-01`), crear un nuevo horario, editarlo (`PUT`) y eliminarlo (`DELETE`).
-4. Arrancar `frontend-fichaje` (`mvn -pl frontend-fichaje exec:java`):
-   - Seleccionar `EMP-302 · Enf. Carlos Santana (Demo)`, activar fecha/hora manual, registrar `IN` y `OUT` y comprobar actualización inmediata del estado.
-   - Probar los botones `Probar persona inexistente (404)` y `Probar fecha fuera de periodo (422)`, seleccionar `EMP-999` (`SCHEDULE_NOT_ASSIGNED`) o pulsar dos veces `Fichar Entrada (IN)` (`DUPLICATE_CLOCK_EVENT`).
-5. Arrancar `frontend-consulta` (`mvn -pl frontend-consulta exec:java`):
+3. Arrancar la aplicación unificada (`mvn -pl frontend-app exec:java`, o ▶ `PresenceDesktopMain` en IntelliJ) —o bien cada módulo por separado (`frontend-horarios`, `frontend-fichaje`, `frontend-consulta`)—.
+4. En el módulo **Horarios y Guardias**: verificar los 3 horarios cargados (`HOR-OFI-01`, `HOR-RES-01`, `HOR-HOS-01`), pulsar **+ Nuevo horario**, crear un horario, editarlo (**Editar**) y eliminarlo (**Eliminar**).
+5. En el módulo **Registro de Asistencia**:
+   - Seleccionar un empleado, activar fecha/hora manual con el calendario y selector de hora, pulsar **Fichar Entrada** y **Fichar Salida** y comprobar la actualización inmediata en **Estado actual y últimos fichajes**.
+   - Probar errores previsibles en español legible: fichar con `EMP-999` (*Sin horario asignado*), usar una fecha de `2020` en el calendario (*Fecha fuera de periodo*), fichar salida sin entrada previa o fichar entrada dos veces seguidas (*Fichaje duplicado*). El caso `404 EMPLOYEE_NOT_FOUND` queda cubierto además en `HttpApiContractIntegrationTest`.
+6. En el módulo **Consulta e Incidencias**:
    - Revisar el tablero de presencia diaria, hacer doble clic en un empleado para inspeccionar su periodo y exportar el informe CSV/JSON.
    - Abrir **Incidencias y Justificaciones**, justificar o resolver una incidencia y verificar el registro en **Trazabilidad y Auditoría**.
-6. Detener el backend (`Ctrl+C`), volver a arrancarlo y pulsar **Actualizar** en las apps para confirmar la persistencia en SQLite.
+7. Detener el backend (`Ctrl+C`) y volver a arrancarlo: la sincronización automática reconecta (`● Conectado`) y confirma que todos los horarios, fichajes, incidencias y auditoría persisten en SQLite.
 
 ### 12.3. Flujo de trabajo GitFlow e Integración Continua (GitHub Actions)
 
@@ -609,7 +628,7 @@ El repositorio utiliza **GitFlow** junto con pipelines automatizados en **GitHub
 - **Ramas de soporte**: `feature/*`, `bugfix/*`, `release/*`, `hotfix/*`.
 - **Workflows (`.github/workflows/`)**:
   - **`ci.yml` (`CI - Control de Presencia`)**: se ejecuta en `push` (`main`, `develop`, `feature/**`, `bugfix/**`, `release/**`, `hotfix/**`) y `pull_request` hacia `main` y `develop`. Ejecuta:
-    1. **`build-and-test`**: `mvn -B clean verify` sobre los 6 módulos Java 17 y publicación de `surefire-reports`.
+    1. **`build-and-test`**: `mvn -B clean verify` sobre los 7 módulos Java 17 y publicación de `surefire-reports`.
     2. **`architecture-check`**: verificación automática con `git grep` de todas las fronteras hexagonales (`presence-core` puro, `backend/application` sin infraestructura, `backend` sin Swing, frontends sin SQLite ni acceso al backend) e higiene de repositorio (sin binarios ni `.db`).
   - **`release.yml` (`Release - GitFlow Tag`)**: al publicar un tag `v*.*.*`, ejecuta `mvn -B clean verify` y publica automáticamente la GitHub Release con los `.jar` de todos los módulos y notas generadas.
 
