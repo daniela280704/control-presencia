@@ -938,7 +938,7 @@ public class HorariosFrame extends JFrame {
     private void editSelectedSchedule() {
         int viewRow = schedulesTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona un horario de la tabla para editarlo.");
+            feedbackBanner.showError("Selección requerida:", "Selecciona un horario de la tabla para editarlo.");
             return;
         }
         Schedule sel = schedules.get(schedulesTable.convertRowIndexToModel(viewRow));
@@ -955,7 +955,7 @@ public class HorariosFrame extends JFrame {
     private void deleteSelectedSchedule() {
         int viewRow = schedulesTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona un horario de la tabla para eliminarlo.");
+            feedbackBanner.showError("Selección requerida:", "Selecciona un horario de la tabla para eliminarlo.");
             return;
         }
         Schedule sel = schedules.get(schedulesTable.convertRowIndexToModel(viewRow));
@@ -1063,7 +1063,7 @@ public class HorariosFrame extends JFrame {
     private void deleteSelectedException() {
         int viewRow = exceptionsTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona una excepción en la tabla para eliminarla.");
+            feedbackBanner.showError("Selección requerida:", "Selecciona una excepción en la tabla para eliminarla.");
             return;
         }
         ShiftException sel = shiftExceptions.get(exceptionsTable.convertRowIndexToModel(viewRow));
@@ -1097,7 +1097,7 @@ public class HorariosFrame extends JFrame {
     private void deleteSelectedHoliday() {
         int viewRow = holidaysTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona un festivo en la tabla para eliminarlo.");
+            feedbackBanner.showError("Selección requerida:", "Selecciona un festivo en la tabla para eliminarlo.");
             return;
         }
         Holiday sel = holidays.get(holidaysTable.convertRowIndexToModel(viewRow));
