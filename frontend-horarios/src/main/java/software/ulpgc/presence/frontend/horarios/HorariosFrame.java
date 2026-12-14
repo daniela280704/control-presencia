@@ -331,7 +331,7 @@ public class HorariosFrame extends JFrame {
 
         UiTheme.styleTable(schedulesTable);
         schedulesTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        UiTheme.configureColumnWidths(schedulesTable, 120, 220, 135, 165, 160, 80, 320);
+        UiTheme.configureColumnWidths(schedulesTable, 120, 220, 155, 165, 160, 80, 320);
         schedulesTable.addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -628,7 +628,7 @@ public class HorariosFrame extends JFrame {
 
         UiTheme.styleTable(exceptionsTable);
         exceptionsTable.getColumnModel().getColumn(2).setCellRenderer(new BadgeTableCellRenderer());
-        UiTheme.configureColumnWidths(exceptionsTable, 100, 210, 130, 220, 240);
+        UiTheme.configureColumnWidths(exceptionsTable, 100, 210, 155, 220, 240);
 
         JPanel inner = new JPanel(new BorderLayout(0, 10));
         inner.setOpaque(false);
