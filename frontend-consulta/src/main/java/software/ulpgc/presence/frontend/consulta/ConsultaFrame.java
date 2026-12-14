@@ -638,7 +638,7 @@ public class ConsultaFrame extends JFrame {
     private void openSelectedEmployeePeriod() {
         int viewRow = boardTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona una fila de empleado en el tablero para inspeccionar su periodo.");
+            feedbackBanner.showError("Selección requerida:", "Selecciona una fila de empleado en el tablero para inspeccionar su periodo.");
             return;
         }
         int modelRow = boardTable.convertRowIndexToModel(viewRow);
@@ -768,7 +768,7 @@ public class ConsultaFrame extends JFrame {
     private void handleIncidentAction(boolean resolveMode) {
         int viewRow = incidentsTable.getSelectedRow();
         if (viewRow < 0) {
-            feedbackBanner.showInfo("Selección requerida:", "Selecciona una incidencia en la tabla para " + (resolveMode ? "resolverla." : "justificarla."));
+            feedbackBanner.showError("Selección requerida:", "Selecciona una incidencia en la tabla para " + (resolveMode ? "resolverla." : "justificarla."));
             return;
         }
         int modelRow = incidentsTable.convertRowIndexToModel(viewRow);
