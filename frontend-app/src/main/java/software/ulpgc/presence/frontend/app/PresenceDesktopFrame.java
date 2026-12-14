@@ -22,13 +22,13 @@ import java.util.List;
  */
 public class PresenceDesktopFrame extends JFrame {
 
-    private static final Color SIDEBAR_BG = Color.WHITE;
-    private static final Color SIDEBAR_HOVER = new Color(0xF1F5F9);
-    private static final Color SIDEBAR_ACTIVE_MOD = new Color(0xF8FAFC);
-    private static final Color SIDEBAR_BORDER = UiTheme.BORDER;
+    private static final Color SIDEBAR_BG = new Color(0xEAEFF8);
+    private static final Color SIDEBAR_HOVER = new Color(0xDFE7F4);
+    private static final Color SIDEBAR_ACTIVE_MOD = new Color(0xE0E7F5);
+    private static final Color SIDEBAR_BORDER = new Color(0xD5DFEE);
     private static final Color SIDEBAR_TEXT = UiTheme.TEXT;
     private static final Color SIDEBAR_MUTED = new Color(0x475569);
-    private static final Color SIDEBAR_GUIDE = new Color(0xE2E8F0);
+    private static final Color SIDEBAR_GUIDE = new Color(0xCBD5E1);
 
     private final String apiBaseUrl;
     private final List<PresenceModuleView> modules;
@@ -143,19 +143,12 @@ public class PresenceDesktopFrame extends JFrame {
         ));
 
         BrandMark mark = new BrandMark();
-        JPanel brandTexts = new JPanel(new GridLayout(2, 1, 0, 1));
-        brandTexts.setOpaque(false);
         JLabel appName = new JLabel("Control de Presencia");
-        appName.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        appName.setFont(new Font("Segoe UI", Font.BOLD, 15));
         appName.setForeground(UiTheme.TEXT);
-        JLabel appSub = new JLabel("Gestión modular");
-        appSub.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        appSub.setForeground(UiTheme.TEXT_MUTED);
-        brandTexts.add(appName);
-        brandTexts.add(appSub);
 
         brandBox.add(mark, BorderLayout.WEST);
-        brandBox.add(brandTexts, BorderLayout.CENTER);
+        brandBox.add(appName, BorderLayout.CENTER);
 
         // Lista acordeón de módulos y submódulos
         JPanel navStack = new JPanel();
@@ -353,7 +346,7 @@ public class PresenceDesktopFrame extends JFrame {
         protected void paintComponent(Graphics g) {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            GradientPaint gp = new GradientPaint(0, 0, new Color(0x14B8A6), getWidth(), getHeight(), new Color(0x4F46E5));
+            GradientPaint gp = new GradientPaint(0, 0, new Color(0x4F46E5), getWidth(), getHeight(), new Color(0x3730A3));
             g2.setPaint(gp);
             g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
             g2.setColor(Color.WHITE);
@@ -415,9 +408,9 @@ public class PresenceDesktopFrame extends JFrame {
                 g2.fillRoundRect(0, 1, w, h - 2, 10, 10);
             }
 
-            // Punto indicador de color del módulo
-            g2.setColor(accent);
-            g2.fillOval(12, (h - 9) / 2, 9, 9);
+            // Punto indicador de estado del módulo
+            g2.setColor(activeModule ? accent : new Color(0x94A3B8));
+            g2.fillOval(12, (h - 8) / 2, 8, 8);
 
             // Título del módulo
             g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
@@ -484,26 +477,21 @@ public class PresenceDesktopFrame extends JFrame {
             g2.fillRoundRect(2, 4, 2, h - 8, 2, 2);
 
             if (active) {
-                g2.setColor(softTint(accent));
+                g2.setColor(Color.WHITE);
                 g2.fillRoundRect(10, 1, w - 12, h - 2, 8, 8);
+                g2.setColor(new Color(0xC7D2FE));
+                g2.drawRoundRect(10, 1, w - 13, h - 3, 8, 8);
             } else if (hovered) {
                 g2.setColor(SIDEBAR_HOVER);
                 g2.fillRoundRect(10, 1, w - 12, h - 2, 8, 8);
             }
 
             g2.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 12));
-            g2.setColor(active ? accent.darker() : (hovered ? UiTheme.TEXT : SIDEBAR_MUTED));
+            g2.setColor(active ? UiTheme.PRIMARY_DARK : (hovered ? UiTheme.TEXT : SIDEBAR_MUTED));
             FontMetrics fm = g2.getFontMetrics();
             int ty = ((h - fm.getHeight()) / 2) + fm.getAscent();
             g2.drawString(label, 20, ty);
             g2.dispose();
-        }
-
-        private static Color softTint(Color c) {
-            int r = (int) (c.getRed() * 0.14 + 255 * 0.86);
-            int g = (int) (c.getGreen() * 0.14 + 255 * 0.86);
-            int b = (int) (c.getBlue() * 0.14 + 255 * 0.86);
-            return new Color(r, g, b);
         }
     }
 
