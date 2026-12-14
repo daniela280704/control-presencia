@@ -33,6 +33,10 @@ public class FeedbackBanner extends JPanel {
         applyStyle(UiTheme.INFO_BG, UiTheme.INFO, new Color(0x93C5FD), title, details);
     }
 
+    public void showError(String title, String details) {
+        applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), title, details);
+    }
+
     public void showError(Throwable throwable) {
         if (throwable instanceof ApiContractException api) {
             String title = friendlyErrorTitle(api.errorCode());
