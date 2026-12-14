@@ -216,7 +216,10 @@ public class ConsultaFrame extends JFrame {
             tabs.addTab("Persona y Periodo", sub1);
             tabs.addTab("Incidencias y Justificaciones", sub2);
             tabs.addTab("Trazabilidad y Auditoría", sub3);
-            tabs.addChangeListener(e -> refreshSilentlyAsync());
+            tabs.addChangeListener(e -> {
+                feedbackBanner.clear();
+                refreshSilentlyAsync();
+            });
             contentPanel.add(tabs, BorderLayout.CENTER);
 
             JPanel root = new JPanel(new BorderLayout());
@@ -228,6 +231,7 @@ public class ConsultaFrame extends JFrame {
     }
 
     private void navigateToSubmodule(int index, boolean notifyExternal) {
+        feedbackBanner.clear();
         if (embeddedMode) {
             embeddedCards.show(embeddedCardPanel, String.valueOf(index));
             if (notifyExternal) {
@@ -258,10 +262,6 @@ public class ConsultaFrame extends JFrame {
         JButton btnQuery = UiTheme.primaryButton("Consultar fecha", UiTheme.ACCENT_CONSULTA);
         btnQuery.addActionListener(e -> loadBoardAsync());
         controls.add(btnQuery);
-
-        JButton btnInspect = UiTheme.outlineButton("Ver periodo del seleccionado");
-        btnInspect.addActionListener(e -> openSelectedEmployeePeriod());
-        controls.add(btnInspect);
 
         // KPIs con altura garantizada para que nunca se aplasten al redimensionar
         JPanel kpis = new JPanel(new GridLayout(1, 4, 10, 0));
