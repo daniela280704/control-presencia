@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import java.util.stream.Collectors;
 
 public class ConsultaFrame extends JFrame {
@@ -31,9 +32,13 @@ public class ConsultaFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private final CardLayout embeddedCards = new CardLayout();
+    private final JPanel embeddedCardPanel = new JPanel(embeddedCards);
+    private final boolean embeddedMode;
     private JPanel contentPanel;
     private Consumer<HealthStatus> onlineCallback;
     private Runnable offlineCallback;
+    private IntConsumer submoduleListener = idx -> {};
 
     // Estado compartido
     private Map<String, Employee> employeeMap = new HashMap<>();
@@ -105,6 +110,7 @@ public class ConsultaFrame extends JFrame {
     private ConsultaFrame(PresenceGateway gateway, boolean embedded) {
         super("App 2 · Consulta de Presencia e Incidencias — Control de Presencia");
         this.gateway = gateway;
+        this.embeddedMode = embedded;
         this.commandBus = new CommandBus(feedbackBanner::showError);
 
         this.headerPanel = new AppHeaderPanel(
@@ -148,6 +154,24 @@ public class ConsultaFrame extends JFrame {
             public Color moduleAccent() { return UiTheme.ACCENT_CONSULTA; }
 
             @Override
+            public List<String> submoduleNames() {
+                return List.of(
+                        "Tablero de Presencia",
+                        "Persona y Periodo",
+                        "Incidencias y Justificaciones",
+                        "Trazabilidad y Auditoría"
+                );
+            }
+
+            @Override
+            public void selectSubmodule(int index) { host.navigateToSubmodule(index, false); }
+
+            @Override
+            public void setSubmoduleSelectionListener(IntConsumer listener) {
+                host.submoduleListener = listener != null ? listener : i -> {};
+            }
+
+            @Override
             public JComponent component() { return host.contentPanel; }
 
             @Override
@@ -173,21 +197,45 @@ public class ConsultaFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 20, 18, 20));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        UiTheme.styleTabs(tabs, UiTheme.ACCENT_CONSULTA);
-        tabs.addTab("Tablero de Presencia", UiTheme.wrapCardScroll(buildBoardTab()));
-        tabs.addTab("Persona y Periodo", UiTheme.wrapCardScroll(buildPeriodTab()));
-        tabs.addTab("Incidencias y Justificaciones", UiTheme.wrapCardScroll(buildIncidentsTab()));
-        tabs.addTab("Trazabilidad y Auditoría", UiTheme.wrapCardScroll(buildAuditTab()));
+        JScrollPane sub0 = UiTheme.wrapCardScroll(buildBoardTab());
+        JScrollPane sub1 = UiTheme.wrapCardScroll(buildPeriodTab());
+        JScrollPane sub2 = UiTheme.wrapCardScroll(buildIncidentsTab());
+        JScrollPane sub3 = UiTheme.wrapCardScroll(buildAuditTab());
 
-        tabs.addChangeListener(e -> refreshSilentlyAsync());
+        if (embedded) {
+            embeddedCardPanel.setBackground(UiTheme.BG);
+            embeddedCardPanel.add(sub0, "0");
+            embeddedCardPanel.add(sub1, "1");
+            embeddedCardPanel.add(sub2, "2");
+            embeddedCardPanel.add(sub3, "3");
+            embeddedCards.show(embeddedCardPanel, "0");
+            contentPanel.add(embeddedCardPanel, BorderLayout.CENTER);
+        } else {
+            UiTheme.styleTabs(tabs, UiTheme.ACCENT_CONSULTA);
+            tabs.addTab("Tablero de Presencia", sub0);
+            tabs.addTab("Persona y Periodo", sub1);
+            tabs.addTab("Incidencias y Justificaciones", sub2);
+            tabs.addTab("Trazabilidad y Auditoría", sub3);
+            tabs.addChangeListener(e -> refreshSilentlyAsync());
+            contentPanel.add(tabs, BorderLayout.CENTER);
 
-        contentPanel.add(tabs, BorderLayout.CENTER);
-        if (!embedded) {
             JPanel root = new JPanel(new BorderLayout());
             root.setBackground(UiTheme.BG);
             root.add(headerPanel, BorderLayout.NORTH);
             root.add(contentPanel, BorderLayout.CENTER);
             setContentPane(root);
+        }
+    }
+
+    private void navigateToSubmodule(int index, boolean notifyExternal) {
+        if (embeddedMode) {
+            embeddedCards.show(embeddedCardPanel, String.valueOf(index));
+            if (notifyExternal) {
+                submoduleListener.accept(index);
+            }
+            refreshSilentlyAsync();
+        } else {
+            tabs.setSelectedIndex(index);
         }
     }
 
@@ -602,7 +650,7 @@ public class ConsultaFrame extends JFrame {
                     break;
                 }
             }
-            tabs.setSelectedIndex(1);
+            navigateToSubmodule(1, true);
             loadPeriodAsync();
         }
     }
@@ -666,7 +714,7 @@ public class ConsultaFrame extends JFrame {
                 content -> {
                     JFileChooser chooser = new JFileChooser();
                     chooser.setSelectedFile(new java.io.File("informe-" + item.employee().code() + "-" + from + "." + format));
-                    if (chooser.showSaveDialog(SwingUtilities.getWindowAncestor(tabs)) == JFileChooser.APPROVE_OPTION) {
+                    if (chooser.showSaveDialog(SwingUtilities.getWindowAncestor(contentPanel)) == JFileChooser.APPROVE_OPTION) {
                         try {
                             Files.writeString(chooser.getSelectedFile().toPath(), content, StandardCharsets.UTF_8);
                             feedbackBanner.showSuccess("Informe " + format.toUpperCase() + " exportado.",
@@ -743,7 +791,7 @@ public class ConsultaFrame extends JFrame {
         form.add(noteRow, BorderLayout.SOUTH);
 
         int res = JOptionPane.showConfirmDialog(
-                SwingUtilities.getWindowAncestor(tabs),
+                SwingUtilities.getWindowAncestor(contentPanel),
                 form,
                 resolveMode ? "Resolver incidencia" : "Justificar incidencia",
                 JOptionPane.OK_CANCEL_OPTION,

@@ -99,7 +99,7 @@ mvn -pl frontend-horarios exec:java
 
 | Módulo Frontend | Clase Principal | Responsabilidad |
 | --- | --- | --- |
-| **`frontend-app`** | `PresenceDesktopMain` | Contenedor unificado que integra los 3 módulos en una sola ventana con selector superior y sincronización automática en vivo |
+| **`frontend-app`** | `PresenceDesktopMain` | Contenedor unificado con menú lateral izquierdo desplegable (3 módulos y sus submódulos en acordeón) y sincronización automática en vivo |
 | **`frontend-fichaje`** | `FichajeMain` | Terminal de fichaje (Entrada / Salida), reloj en vivo, selectores visuales de fecha y hora manual, estado actual con regla aplicada e historial de fichajes |
 | **`frontend-consulta`** | `ConsultaMain` | Tablero de presencia diaria con KPIs, informe por persona y periodo con exportación CSV/JSON, gestión de incidencias (filtros + Justificar + Resolver) y auditoría |
 | **`frontend-horarios`** | `HorariosMain` | Creación, edición (`PUT`) y eliminación (`DELETE`) de horarios (corrido, partido, turnos/guardias) con vistas separadas, empleados/asignaciones, guardias/excepciones y festivos |
@@ -558,7 +558,7 @@ Se ha incorporado una ampliación cohesionada orientada a la operación real de 
 ## 11. Capturas obligatorias
 
 ### 11.0. Aplicación unificada con los 3 módulos (`frontend-app` · `PresenceDesktopMain`)
-Muestra la ventana principal unificada con el selector superior de módulos (*Registro de Asistencia*, *Consulta e Incidencias*, *Horarios y Guardias*), indicador de estado en vivo (`● Conectado`) y sincronización automática al cambiar de módulo.
+Muestra la ventana principal unificada con **menú lateral izquierdo desplegable en acordeón** (los 3 módulos —*Registro de Asistencia*, *Consulta e Incidencias*, *Horarios y Guardias*— y sus submódulos correspondientes), cabecera minimalista con botón para contraer el menú lateral, indicador de estado en vivo (`● Conectado`) y sincronización automática al cambiar de vista.
 
 ![Aplicación unificada con 3 módulos](docs/screenshots/05-aplicacion-unificada.png)
 
