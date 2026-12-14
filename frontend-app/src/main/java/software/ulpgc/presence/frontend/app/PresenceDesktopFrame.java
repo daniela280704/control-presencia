@@ -154,14 +154,7 @@ public class PresenceDesktopFrame extends JFrame {
         JPanel navStack = new JPanel();
         navStack.setBackground(SIDEBAR_BG);
         navStack.setLayout(new BoxLayout(navStack, BoxLayout.Y_AXIS));
-        navStack.setBorder(new EmptyBorder(14, 10, 14, 10));
-
-        JLabel sectionTitle = new JLabel("MÓDULOS");
-        sectionTitle.setFont(new Font("Segoe UI", Font.BOLD, 10));
-        sectionTitle.setForeground(new Color(0x64748B));
-        sectionTitle.setBorder(new EmptyBorder(0, 10, 8, 10));
-        sectionTitle.setAlignmentX(Component.LEFT_ALIGNMENT);
-        navStack.add(sectionTitle);
+        navStack.setBorder(new EmptyBorder(12, 10, 14, 10));
 
         for (int i = 0; i < modules.size(); i++) {
             PresenceModuleView mod = modules.get(i);

@@ -439,7 +439,7 @@ public class ConsultaFrame extends JFrame {
         panel.setBorder(new EmptyBorder(14, 4, 4, 4));
 
         UiTheme.styleTable(auditTable);
-        UiTheme.configureColumnWidths(auditTable, 150, 130, 165, 135, 120, 400);
+        UiTheme.configureColumnWidths(auditTable, 145, 130, 175, 130, 110, 440);
 
         JPanel card = UiTheme.createCard(
                 "Registro de auditoría y trazabilidad",
@@ -694,7 +694,7 @@ public class ConsultaFrame extends JFrame {
             periodModel.addRow(new Object[]{
                     d.date().toString(),
                     UiFormatters.presenceStatusLabel(d.status()),
-                    d.ruleApplied(),
+                    UiFormatters.ruleAppliedLabel(d.ruleApplied()),
                     clocks,
                     UiFormatters.formatMinutes(d.expectedMinutes()),
                     UiFormatters.formatMinutes(d.workedMinutes()),
@@ -827,11 +827,11 @@ public class ConsultaFrame extends JFrame {
         for (AuditEntry e : entries) {
             auditModel.addRow(new Object[]{
                     UiFormatters.formatInstant(e.timestamp()),
-                    e.actor(),
-                    e.action(),
-                    e.entityType(),
+                    UiFormatters.auditActorLabel(e.actor()),
+                    UiFormatters.auditActionLabel(e.action()),
+                    UiFormatters.auditEntityLabel(e.entityType()),
                     e.entityId(),
-                    e.details()
+                    UiFormatters.formatAuditDetails(e.details())
             });
         }
     }
