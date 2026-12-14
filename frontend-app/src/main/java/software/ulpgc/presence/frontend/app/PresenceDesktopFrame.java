@@ -22,11 +22,13 @@ import java.util.List;
  */
 public class PresenceDesktopFrame extends JFrame {
 
-    private static final Color SIDEBAR_BG = new Color(0x0F172A);
-    private static final Color SIDEBAR_HOVER = new Color(0x1E293B);
-    private static final Color SIDEBAR_BORDER = new Color(0x1E293B);
-    private static final Color SIDEBAR_TEXT = new Color(0xE2E8F0);
-    private static final Color SIDEBAR_MUTED = new Color(0x94A3B8);
+    private static final Color SIDEBAR_BG = Color.WHITE;
+    private static final Color SIDEBAR_HOVER = new Color(0xF1F5F9);
+    private static final Color SIDEBAR_ACTIVE_MOD = new Color(0xF8FAFC);
+    private static final Color SIDEBAR_BORDER = UiTheme.BORDER;
+    private static final Color SIDEBAR_TEXT = UiTheme.TEXT;
+    private static final Color SIDEBAR_MUTED = new Color(0x475569);
+    private static final Color SIDEBAR_GUIDE = new Color(0xE2E8F0);
 
     private final String apiBaseUrl;
     private final List<PresenceModuleView> modules;
@@ -145,10 +147,10 @@ public class PresenceDesktopFrame extends JFrame {
         brandTexts.setOpaque(false);
         JLabel appName = new JLabel("Control de Presencia");
         appName.setFont(new Font("Segoe UI", Font.BOLD, 14));
-        appName.setForeground(Color.WHITE);
+        appName.setForeground(UiTheme.TEXT);
         JLabel appSub = new JLabel("Gestión modular");
         appSub.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        appSub.setForeground(SIDEBAR_MUTED);
+        appSub.setForeground(UiTheme.TEXT_MUTED);
         brandTexts.add(appName);
         brandTexts.add(appSub);
 
@@ -191,7 +193,7 @@ public class PresenceDesktopFrame extends JFrame {
         // Pie discreto del sidebar
         JLabel footer = new JLabel("Arquitectura Hexagonal · Java 17");
         footer.setFont(new Font("Segoe UI", Font.PLAIN, 11));
-        footer.setForeground(new Color(0x475569));
+        footer.setForeground(UiTheme.TEXT_MUTED);
         footer.setBorder(new CompoundBorder(
                 new MatteBorder(1, 0, 0, 0, SIDEBAR_BORDER),
                 new EmptyBorder(12, 18, 12, 18)
@@ -409,7 +411,7 @@ public class PresenceDesktopFrame extends JFrame {
             int h = getHeight();
 
             if (hovered || activeModule) {
-                g2.setColor(hovered ? SIDEBAR_HOVER : new Color(30, 41, 59, 140));
+                g2.setColor(hovered ? SIDEBAR_HOVER : SIDEBAR_ACTIVE_MOD);
                 g2.fillRoundRect(0, 1, w, h - 2, 10, 10);
             }
 
@@ -419,13 +421,13 @@ public class PresenceDesktopFrame extends JFrame {
 
             // Título del módulo
             g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
-            g2.setColor(activeModule || hovered ? Color.WHITE : SIDEBAR_TEXT);
+            g2.setColor(activeModule ? UiTheme.TEXT : SIDEBAR_MUTED);
             FontMetrics fm = g2.getFontMetrics();
             int ty = ((h - fm.getHeight()) / 2) + fm.getAscent();
             g2.drawString(label, 30, ty);
 
             // Flecha vectorial desplegable (chevron v / >)
-            g2.setColor(SIDEBAR_MUTED);
+            g2.setColor(UiTheme.TEXT_MUTED);
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             int cx = w - 18;
             int cy = h / 2;
@@ -478,11 +480,11 @@ public class PresenceDesktopFrame extends JFrame {
             int h = getHeight();
 
             // Línea guía vertical sutil a la izquierda
-            g2.setColor(active ? accent : new Color(0x334155));
+            g2.setColor(active ? accent : SIDEBAR_GUIDE);
             g2.fillRoundRect(2, 4, 2, h - 8, 2, 2);
 
             if (active) {
-                g2.setColor(accent);
+                g2.setColor(softTint(accent));
                 g2.fillRoundRect(10, 1, w - 12, h - 2, 8, 8);
             } else if (hovered) {
                 g2.setColor(SIDEBAR_HOVER);
@@ -490,11 +492,18 @@ public class PresenceDesktopFrame extends JFrame {
             }
 
             g2.setFont(new Font("Segoe UI", active ? Font.BOLD : Font.PLAIN, 12));
-            g2.setColor(active || hovered ? Color.WHITE : SIDEBAR_MUTED);
+            g2.setColor(active ? accent.darker() : (hovered ? UiTheme.TEXT : SIDEBAR_MUTED));
             FontMetrics fm = g2.getFontMetrics();
             int ty = ((h - fm.getHeight()) / 2) + fm.getAscent();
             g2.drawString(label, 20, ty);
             g2.dispose();
+        }
+
+        private static Color softTint(Color c) {
+            int r = (int) (c.getRed() * 0.14 + 255 * 0.86);
+            int g = (int) (c.getGreen() * 0.14 + 255 * 0.86);
+            int b = (int) (c.getBlue() * 0.14 + 255 * 0.86);
+            return new Color(r, g, b);
         }
     }
 
