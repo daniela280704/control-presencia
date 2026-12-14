@@ -222,8 +222,7 @@ public class HorariosFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        tabs.setFont(UiTheme.FONT_BOLD);
-        tabs.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
+        UiTheme.styleTabs(tabs, UiTheme.ACCENT_HORARIOS);
         tabs.addTab("Horarios y Reglas", buildSchedulesTab());
         tabs.addTab("Empleados y Asignaciones", buildAssignmentsTab());
         tabs.addTab("Turnos, Guardias y Excepciones", buildExceptionsTab());
