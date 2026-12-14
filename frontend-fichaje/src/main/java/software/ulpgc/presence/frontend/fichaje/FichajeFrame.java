@@ -228,7 +228,7 @@ public class FichajeFrame extends JFrame {
             protected void paintComponent(Graphics g) {
                 Graphics2D g2 = (Graphics2D) g.create();
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                GradientPaint gp = new GradientPaint(0, 0, new Color(0x0B3B3C), getWidth(), getHeight(), new Color(0x115E59));
+                GradientPaint gp = new GradientPaint(0, 0, new Color(0x1E293B), getWidth(), getHeight(), new Color(0x312E81));
                 g2.setPaint(gp);
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 14, 14);
                 g2.dispose();
@@ -241,7 +241,7 @@ public class FichajeFrame extends JFrame {
         clockBox.setAlignmentX(Component.LEFT_ALIGNMENT);
         clockTimeLabel.setForeground(Color.WHITE);
         clockTimeLabel.setFont(new Font("Consolas", Font.BOLD, 36));
-        clockDateLabel.setForeground(new Color(0x99F6E4));
+        clockDateLabel.setForeground(new Color(0xC7D2FE));
         clockDateLabel.setFont(UiTheme.FONT_SMALL);
         clockBox.add(clockTimeLabel, BorderLayout.CENTER);
         clockBox.add(clockDateLabel, BorderLayout.SOUTH);

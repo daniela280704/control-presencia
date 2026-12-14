@@ -19,9 +19,11 @@ public final class UiTheme {
     public static final Color TEXT = new Color(0x0F172A);
     public static final Color TEXT_MUTED = new Color(0x64748B);
 
-    public static final Color ACCENT_FICHAJE = new Color(0x0D9488);
-    public static final Color ACCENT_CONSULTA = new Color(0x4F46E5);
-    public static final Color ACCENT_HORARIOS = new Color(0xD97706);
+    public static final Color PRIMARY = new Color(0x4338CA);
+    public static final Color PRIMARY_DARK = new Color(0x3730A3);
+    public static final Color ACCENT_FICHAJE = PRIMARY;
+    public static final Color ACCENT_CONSULTA = PRIMARY;
+    public static final Color ACCENT_HORARIOS = PRIMARY;
 
     public static final Color SUCCESS = new Color(0x15803D);
     public static final Color SUCCESS_BG = new Color(0xDCFCE7);
