@@ -265,6 +265,10 @@ public class HorariosFrame extends JFrame {
             tabs.addTab("Empleados y Asignaciones", sub1);
             tabs.addTab("Turnos, Guardias y Excepciones", sub2);
             tabs.addTab("Calendario de Festivos", sub3);
+            tabs.addChangeListener(e -> {
+                feedbackBanner.clear();
+                refreshSilentlyAsync();
+            });
             contentPanel.add(tabs, BorderLayout.CENTER);
 
             JPanel root = new JPanel(new BorderLayout());
@@ -276,6 +280,7 @@ public class HorariosFrame extends JFrame {
     }
 
     private void navigateToSubmodule(int index, boolean notifyExternal) {
+        feedbackBanner.clear();
         if (embeddedMode) {
             embeddedCards.show(embeddedCardPanel, String.valueOf(index));
             if (notifyExternal) {
