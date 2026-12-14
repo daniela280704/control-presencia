@@ -18,6 +18,7 @@ import java.time.LocalTime;
 import java.util.*;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 public class HorariosFrame extends JFrame {
 
@@ -31,9 +32,13 @@ public class HorariosFrame extends JFrame {
     private final AppHeaderPanel headerPanel;
     private final FeedbackBanner feedbackBanner = new FeedbackBanner();
     private final JTabbedPane tabs = new JTabbedPane();
+    private final CardLayout embeddedCards = new CardLayout();
+    private final JPanel embeddedCardPanel = new JPanel(embeddedCards);
+    private final boolean embeddedMode;
     private JPanel contentPanel;
     private Consumer<HealthStatus> onlineCallback;
     private Runnable offlineCallback;
+    private IntConsumer submoduleListener = idx -> {};
 
     private List<Employee> employees = List.of();
     private List<Schedule> schedules = List.of();
@@ -120,6 +125,7 @@ public class HorariosFrame extends JFrame {
     private HorariosFrame(PresenceGateway gateway, boolean embedded) {
         super("App 3 · Definición de Horarios, Turnos y Guardias — Control de Presencia");
         this.gateway = gateway;
+        this.embeddedMode = embedded;
         this.commandBus = new CommandBus(feedbackBanner::showError);
 
         this.headerPanel = new AppHeaderPanel(
@@ -197,6 +203,24 @@ public class HorariosFrame extends JFrame {
             public Color moduleAccent() { return UiTheme.ACCENT_HORARIOS; }
 
             @Override
+            public List<String> submoduleNames() {
+                return List.of(
+                        "Horarios y Reglas",
+                        "Empleados y Asignaciones",
+                        "Turnos, Guardias y Excepciones",
+                        "Calendario de Festivos"
+                );
+            }
+
+            @Override
+            public void selectSubmodule(int index) { host.navigateToSubmodule(index, false); }
+
+            @Override
+            public void setSubmoduleSelectionListener(IntConsumer listener) {
+                host.submoduleListener = listener != null ? listener : i -> {};
+            }
+
+            @Override
             public JComponent component() { return host.contentPanel; }
 
             @Override
@@ -222,19 +246,44 @@ public class HorariosFrame extends JFrame {
         contentPanel.setBorder(new EmptyBorder(14, 18, 16, 18));
         contentPanel.add(feedbackBanner, BorderLayout.NORTH);
 
-        UiTheme.styleTabs(tabs, UiTheme.ACCENT_HORARIOS);
-        tabs.addTab("Horarios y Reglas", buildSchedulesTab());
-        tabs.addTab("Empleados y Asignaciones", buildAssignmentsTab());
-        tabs.addTab("Turnos, Guardias y Excepciones", buildExceptionsTab());
-        tabs.addTab("Calendario de Festivos", buildHolidaysTab());
+        JPanel sub0 = buildSchedulesTab();
+        JPanel sub1 = buildAssignmentsTab();
+        JPanel sub2 = buildExceptionsTab();
+        JPanel sub3 = buildHolidaysTab();
 
-        contentPanel.add(tabs, BorderLayout.CENTER);
-        if (!embedded) {
+        if (embedded) {
+            embeddedCardPanel.setBackground(UiTheme.BG);
+            embeddedCardPanel.add(sub0, "0");
+            embeddedCardPanel.add(sub1, "1");
+            embeddedCardPanel.add(sub2, "2");
+            embeddedCardPanel.add(sub3, "3");
+            embeddedCards.show(embeddedCardPanel, "0");
+            contentPanel.add(embeddedCardPanel, BorderLayout.CENTER);
+        } else {
+            UiTheme.styleTabs(tabs, UiTheme.ACCENT_HORARIOS);
+            tabs.addTab("Horarios y Reglas", sub0);
+            tabs.addTab("Empleados y Asignaciones", sub1);
+            tabs.addTab("Turnos, Guardias y Excepciones", sub2);
+            tabs.addTab("Calendario de Festivos", sub3);
+            contentPanel.add(tabs, BorderLayout.CENTER);
+
             JPanel root = new JPanel(new BorderLayout());
             root.setBackground(UiTheme.BG);
             root.add(headerPanel, BorderLayout.NORTH);
             root.add(contentPanel, BorderLayout.CENTER);
             setContentPane(root);
+        }
+    }
+
+    private void navigateToSubmodule(int index, boolean notifyExternal) {
+        if (embeddedMode) {
+            embeddedCards.show(embeddedCardPanel, String.valueOf(index));
+            if (notifyExternal) {
+                submoduleListener.accept(index);
+            }
+            refreshSilentlyAsync();
+        } else {
+            tabs.setSelectedIndex(index);
         }
     }
 
@@ -911,7 +960,7 @@ public class HorariosFrame extends JFrame {
         }
         Schedule sel = schedules.get(schedulesTable.convertRowIndexToModel(viewRow));
         int confirm = JOptionPane.showConfirmDialog(
-                SwingUtilities.getWindowAncestor(tabs),
+                SwingUtilities.getWindowAncestor(contentPanel),
                 "¿Eliminar el horario \"" + sel.code() + " · " + sel.name() + "\"?\nSe eliminarán también sus asignaciones vinculadas.",
                 "Confirmar eliminación",
                 JOptionPane.YES_NO_OPTION,

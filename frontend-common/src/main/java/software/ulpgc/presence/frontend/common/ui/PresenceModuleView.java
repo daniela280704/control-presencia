@@ -4,12 +4,14 @@ import software.ulpgc.presence.frontend.common.port.GatewayPayloads.HealthStatus
 
 import javax.swing.*;
 import java.awt.*;
+import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * Contrato común para módulos frontend reutilizables: permite que cada módulo
  * (Fichaje, Consulta, Horarios) funcione tanto en su propia ventana independiente
- * como incrustado dentro de la aplicación unificada.
+ * como incrustado en el shell unificado con navegación lateral por submódulos.
  */
 public interface PresenceModuleView {
 
@@ -22,6 +24,12 @@ public interface PresenceModuleView {
     String moduleBadge();
 
     Color moduleAccent();
+
+    List<String> submoduleNames();
+
+    void selectSubmodule(int index);
+
+    void setSubmoduleSelectionListener(IntConsumer listener);
 
     JComponent component();
 
