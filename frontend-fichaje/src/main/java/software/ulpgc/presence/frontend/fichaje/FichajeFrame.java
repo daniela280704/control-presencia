@@ -188,7 +188,10 @@ public class FichajeFrame extends JFrame {
             UiTheme.styleTabs(tabs, UiTheme.ACCENT_FICHAJE);
             tabs.addTab("Registrar fichaje", sub0);
             tabs.addTab("Estado actual y últimos fichajes", sub1);
-            tabs.addChangeListener(e -> refreshSilentlyAsync());
+            tabs.addChangeListener(e -> {
+                feedbackBanner.clear();
+                refreshSilentlyAsync();
+            });
             contentPanel.add(tabs, BorderLayout.CENTER);
 
             JPanel root = new JPanel(new BorderLayout());
@@ -200,6 +203,7 @@ public class FichajeFrame extends JFrame {
     }
 
     private void navigateToSubmodule(int index, boolean notifyExternal) {
+        feedbackBanner.clear();
         if (embeddedMode) {
             embeddedCards.show(embeddedCardPanel, String.valueOf(index));
             if (notifyExternal) {
@@ -340,18 +344,6 @@ public class FichajeFrame extends JFrame {
         buttons.add(btnIn);
         buttons.add(btnOut);
         stack.add(buttons);
-        stack.add(Box.createVerticalStrut(14));
-
-        // Acceso rápido al detalle y últimos fichajes
-        JPanel footerTools = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
-        footerTools.setOpaque(false);
-        footerTools.setAlignmentX(Component.LEFT_ALIGNMENT);
-        footerTools.setMaximumSize(new Dimension(Integer.MAX_VALUE, 38));
-
-        JButton btnViewDetail = UiTheme.outlineButton("Ver estado y últimos fichajes →");
-        btnViewDetail.addActionListener(e -> navigateToSubmodule(1, true));
-        footerTools.add(btnViewDetail);
-        stack.add(footerTools);
 
         card.add(stack, BorderLayout.NORTH);
         outer.add(card, BorderLayout.NORTH);
