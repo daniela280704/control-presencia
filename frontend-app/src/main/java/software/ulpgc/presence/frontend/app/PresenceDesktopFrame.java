@@ -22,6 +22,7 @@ import java.util.List;
  */
 public class PresenceDesktopFrame extends JFrame {
 
+    private static final int HEADER_HEIGHT = 66;
     private static final Color SIDEBAR_BG = new Color(0xEAEFF8);
     private static final Color SIDEBAR_HOVER = new Color(0xDFE7F4);
     private static final Color SIDEBAR_ACTIVE_MOD = new Color(0xE0E7F5);
@@ -83,9 +84,12 @@ public class PresenceDesktopFrame extends JFrame {
         // Cabecera minimalista sobre el área de contenido
         JPanel topBar = new JPanel(new BorderLayout(12, 0));
         topBar.setBackground(UiTheme.SURFACE);
+        topBar.setPreferredSize(new Dimension(0, HEADER_HEIGHT));
+        topBar.setMinimumSize(new Dimension(0, HEADER_HEIGHT));
+        topBar.setMaximumSize(new Dimension(Integer.MAX_VALUE, HEADER_HEIGHT));
         topBar.setBorder(new CompoundBorder(
-                new MatteBorder(0, 0, 1, 0, UiTheme.BORDER),
-                new EmptyBorder(10, 16, 10, 20)
+                new MatteBorder(0, 0, 1, 0, SIDEBAR_BORDER),
+                new EmptyBorder(0, 16, 0, 20)
         ));
 
         JButton toggleSidebarBtn = UiTheme.outlineButton("");
@@ -107,6 +111,14 @@ public class PresenceDesktopFrame extends JFrame {
         breadcrumb.add(breadcrumbModule);
         breadcrumb.add(breadcrumbSubmodule);
 
+        JPanel breadcrumbWrap = new JPanel(new GridBagLayout());
+        breadcrumbWrap.setOpaque(false);
+        GridBagConstraints bc = new GridBagConstraints();
+        bc.weightx = 1.0;
+        bc.fill = GridBagConstraints.HORIZONTAL;
+        bc.anchor = GridBagConstraints.WEST;
+        breadcrumbWrap.add(breadcrumb, bc);
+
         JPanel right = new JPanel(new GridBagLayout());
         right.setOpaque(false);
         healthPill.setPill("● Conectando...", UiTheme.SURFACE_ALT, UiTheme.TEXT_MUTED, UiTheme.BORDER);
@@ -114,7 +126,7 @@ public class PresenceDesktopFrame extends JFrame {
         right.add(healthPill);
 
         topBar.add(toggleWrap, BorderLayout.WEST);
-        topBar.add(breadcrumb, BorderLayout.CENTER);
+        topBar.add(breadcrumbWrap, BorderLayout.CENTER);
         topBar.add(right, BorderLayout.EAST);
 
         cardsPanel.setBackground(UiTheme.BG);
@@ -134,20 +146,27 @@ public class PresenceDesktopFrame extends JFrame {
         sidebarPanel.setPreferredSize(new Dimension(258, 600));
         sidebarPanel.setBorder(new MatteBorder(0, 0, 0, 1, SIDEBAR_BORDER));
 
-        // Marca superior
+        // Marca superior (misma altura exacta que topBar para alinear la línea divisoria)
         JPanel brandBox = new JPanel(new BorderLayout(12, 0));
         brandBox.setBackground(SIDEBAR_BG);
+        brandBox.setPreferredSize(new Dimension(258, HEADER_HEIGHT));
+        brandBox.setMinimumSize(new Dimension(258, HEADER_HEIGHT));
+        brandBox.setMaximumSize(new Dimension(Integer.MAX_VALUE, HEADER_HEIGHT));
         brandBox.setBorder(new CompoundBorder(
                 new MatteBorder(0, 0, 1, 0, SIDEBAR_BORDER),
-                new EmptyBorder(18, 18, 16, 18)
+                new EmptyBorder(0, 18, 0, 18)
         ));
 
         BrandMark mark = new BrandMark();
+        JPanel markWrap = new JPanel(new GridBagLayout());
+        markWrap.setOpaque(false);
+        markWrap.add(mark);
+
         JLabel appName = new JLabel("Control de Presencia");
         appName.setFont(new Font("Segoe UI", Font.BOLD, 15));
         appName.setForeground(UiTheme.TEXT);
 
-        brandBox.add(mark, BorderLayout.WEST);
+        brandBox.add(markWrap, BorderLayout.WEST);
         brandBox.add(appName, BorderLayout.CENTER);
 
         // Lista acordeón de módulos y submódulos
