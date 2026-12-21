@@ -30,12 +30,12 @@ class DesignPatternsUnitTest {
         });
         publisher.subscribe((event, employee, summary) -> notifications.incrementAndGet());
 
-        Employee emp = new Employee("e1", "EMP-OBS", "Prueba Observer", "IT", "OFICINA_CENTRAL", "Dev", true);
+        Employee emp = new Employee("e1", "EMP-OBS", "Observer Test", "IT", "CENTRAL_OFFICE", "Dev", true);
         ClockEvent event = new ClockEvent("CLK-1", "e1", LocalDateTime.of(2026, 12, 7, 8, 0),
-                ClockEventType.IN, ClockOrigin.KIOSK, "OFICINA_CENTRAL", "", Instant.now());
+                ClockEventType.IN, ClockOrigin.KIOSK, "CENTRAL_OFFICE", "", Instant.now());
         DailyAttendanceSummary summary = new DailyAttendanceSummary(
-                "e1", "EMP-OBS", "Prueba Observer", "OFICINA_CENTRAL",
-                LocalDate.of(2026, 12, 7), "sch-1", "Oficina", ScheduleType.CONTINUOUS,
+                "e1", "EMP-OBS", "Observer Test", "CENTRAL_OFFICE",
+                LocalDate.of(2026, 12, 7), "sch-1", "Office", ScheduleType.CONTINUOUS,
                 PresenceStatus.PRESENT, List.of(), List.of(event), List.of(),
                 420, 0, -420, 0, 0, false, false, false, List.of(), "ContinuousScheduleRule", ""
         );
@@ -63,10 +63,10 @@ class DesignPatternsUnitTest {
         };
 
         ClockEvent fakeEvent = new ClockEvent("CLK-DEC", "e1", LocalDateTime.of(2026, 12, 7, 8, 1),
-                ClockEventType.IN, ClockOrigin.WEB, "OFICINA_CENTRAL", "Demo", Instant.now());
+                ClockEventType.IN, ClockOrigin.WEB, "CENTRAL_OFFICE", "Demo", Instant.now());
         DailyAttendanceSummary fakeSummary = new DailyAttendanceSummary(
-                "e1", "EMP-DEC", "Prueba Decorator", "OFICINA_CENTRAL",
-                LocalDate.of(2026, 12, 7), "sch-1", "Oficina", ScheduleType.CONTINUOUS,
+                "e1", "EMP-DEC", "Decorator Test", "CENTRAL_OFFICE",
+                LocalDate.of(2026, 12, 7), "sch-1", "Office", ScheduleType.CONTINUOUS,
                 PresenceStatus.PRESENT, List.of(), List.of(fakeEvent), List.of(),
                 420, 0, -420, 0, 0, false, false, false, List.of(), "ContinuousScheduleRule", ""
         );

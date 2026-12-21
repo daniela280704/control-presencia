@@ -5,20 +5,20 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>software.ulpgc</groupId>
-    <artifactId>control-presencia</artifactId>
-    <version>2.8.4</version>
+    <artifactId>presence-control</artifactId>
+    <version>3.0.0</version>
     <packaging>pom</packaging>
 
-    <name>Control de Presencia - Sistema Multi-módulo</name>
-    <description>Sistema de control de presencia 100% Java 17 con arquitectura hexagonal, dominio puro, backend REST + SQLite y tres aplicaciones frontend independientes en Swing + FlatLaf.</description>
+    <name>Presence Control - Multi-Module System</name>
+    <description>100% Java 17 attendance and presence control system featuring hexagonal architecture, pure domain core, REST + SQLite backend, three independent Swing + FlatLaf frontend modules, and a unified desktop shell.</description>
 
     <modules>
         <module>presence-core</module>
         <module>backend</module>
         <module>frontend-common</module>
-        <module>frontend-fichaje</module>
-        <module>frontend-consulta</module>
-        <module>frontend-horarios</module>
+        <module>frontend-clocking</module>
+        <module>frontend-monitoring</module>
+        <module>frontend-schedules</module>
         <module>frontend-app</module>
     </modules>
 
@@ -48,17 +48,17 @@
             </dependency>
             <dependency>
                 <groupId>software.ulpgc</groupId>
-                <artifactId>frontend-fichaje</artifactId>
+                <artifactId>frontend-clocking</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>software.ulpgc</groupId>
-                <artifactId>frontend-consulta</artifactId>
+                <artifactId>frontend-monitoring</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
                 <groupId>software.ulpgc</groupId>
-                <artifactId>frontend-horarios</artifactId>
+                <artifactId>frontend-schedules</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

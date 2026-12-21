@@ -57,7 +57,7 @@ public class SqliteShiftExceptionRepository implements ShiftExceptionRepository 
             ps.executeUpdate();
             return findByEmployeeAndDate(exception.employeeId(), exception.date()).orElse(exception);
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando excepción o guardia: " + exception.id(), e);
+            throw new IllegalStateException("Error saving shift exception or guard duty: " + exception.id(), e);
         }
     }
 
@@ -72,7 +72,7 @@ public class SqliteShiftExceptionRepository implements ShiftExceptionRepository 
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando excepción para empleado " + employeeId, e);
+            throw new IllegalStateException("Error querying shift exception for employee " + employeeId, e);
         }
     }
 
@@ -92,7 +92,7 @@ public class SqliteShiftExceptionRepository implements ShiftExceptionRepository 
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando excepciones en periodo.", e);
+            throw new IllegalStateException("Error querying shift exceptions for period.", e);
         }
     }
 
@@ -108,7 +108,7 @@ public class SqliteShiftExceptionRepository implements ShiftExceptionRepository 
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error listando excepciones y guardias.", e);
+            throw new IllegalStateException("Error listing shift exceptions and guard duties.", e);
         }
     }
 
@@ -120,7 +120,7 @@ public class SqliteShiftExceptionRepository implements ShiftExceptionRepository 
             ps.setString(1, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error eliminando excepción: " + id, e);
+            throw new IllegalStateException("Error deleting shift exception: " + id, e);
         }
     }
 

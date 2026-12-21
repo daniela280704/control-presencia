@@ -8,8 +8,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Regla explícita para horarios corridos de oficina (p. ej. 08:00 - 15:00).
- * Evalúa un único tramo continuo diario respetando el margen de cortesía.
+ * Explicit evaluation rule for continuous office schedules (e.g., 08:00 - 15:00).
+ * Evaluates a single continuous daily time slot while respecting the grace period.
  */
 public class ContinuousScheduleRule implements ScheduleEvaluationRule {
 
@@ -38,7 +38,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.ABSENCE,
                         slot.label(),
-                        "Ausencia sin fichajes en jornada continua (" + slot.startTime() + "-" + slot.endTime() + ").",
+                        "Absence with no clock events on continuous shift (" + slot.startTime() + "-" + slot.endTime() + ").",
                         -expectedMinutes
                 ));
                 return new RuleEvaluationResult(
@@ -54,7 +54,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                         false,
                         incidents,
                         RULE_NAME,
-                        "Sin fichajes registrados para la jornada continua."
+                        "No clock events recorded for continuous shift."
                 );
             }
             return new RuleEvaluationResult(
@@ -70,7 +70,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                     false,
                     incidents,
                     RULE_NAME,
-                    "Jornada pendiente de inicio."
+                    "Shift pending start."
             );
         }
 
@@ -86,7 +86,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.LATE_ARRIVAL,
                     slot.label(),
-                    "Entrada tardía de " + lateMinutes + " min en jornada continua (hora entrada " + firstIn.toLocalTime() + ").",
+                    "Late arrival of " + lateMinutes + " min on continuous shift (clock-in " + firstIn.toLocalTime() + ").",
                     -lateMinutes
             ));
         }
@@ -99,7 +99,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.MISSING_CLOCK_OUT,
                         slot.label(),
-                        "Salida pendiente sin registrar tras finalizar la jornada (" + slot.endTime() + ").",
+                        "Pending clock-out not recorded after shift end (" + slot.endTime() + ").",
                         0
                 ));
                 return new RuleEvaluationResult(
@@ -115,7 +115,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                         false,
                         incidents,
                         RULE_NAME,
-                        "Fichaje de entrada abierto sin salida registrada."
+                        "Open clock-in with no recorded clock-out."
                 );
             }
             PresenceStatus activeStatus = lateMinutes > 0 ? PresenceStatus.LATE : PresenceStatus.PRESENT;
@@ -132,7 +132,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                     false,
                     incidents,
                     RULE_NAME,
-                    "Empleado actualmente presente en jornada continua."
+                    "Employee currently present on continuous shift."
             );
         }
 
@@ -144,7 +144,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.EARLY_DEPARTURE,
                     slot.label(),
-                    "Salida anticipada de " + earlyDepartureMinutes + " min (hora salida " + lastOut.toLocalTime() + ").",
+                    "Early departure of " + earlyDepartureMinutes + " min (clock-out " + lastOut.toLocalTime() + ").",
                     -earlyDepartureMinutes
             ));
         }
@@ -156,7 +156,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.OVERTIME,
                     slot.label(),
-                    "Exceso horario de " + overtime + " min sobre la jornada continua esperada.",
+                    "Overtime of " + overtime + " min beyond expected continuous shift.",
                     overtime
             ));
         }
@@ -185,7 +185,7 @@ public class ContinuousScheduleRule implements ScheduleEvaluationRule {
                 false,
                 incidents,
                 RULE_NAME,
-                "Evaluación de jornada continua completada."
+                "Continuous shift evaluation completed."
         );
     }
 }

@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Sujeto observable que mantiene los observadores de fichajes y difunde eventos
- * aplicando inversión de dependencias (DIP).
+ * Observable subject that maintains clock event observers and broadcasts events
+ * following the Dependency Inversion Principle (DIP).
  */
 public class ClockEventPublisher {
 

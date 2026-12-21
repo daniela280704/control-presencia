@@ -3,9 +3,10 @@ package software.ulpgc.presence.frontend.common.ui;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
+import java.util.Locale;
 
 /**
- * Renderizador de celdas con badges redondeados tipo píldora para estados y tipos.
+ * Table cell renderer that draws rounded pill badges for statuses and types.
  */
 public class BadgeTableCellRenderer extends DefaultTableCellRenderer {
 
@@ -27,23 +28,25 @@ public class BadgeTableCellRenderer extends DefaultTableCellRenderer {
         Color bg = UiTheme.SURFACE_ALT;
         Color fg = UiTheme.TEXT_MUTED;
 
-        String lower = text.toLowerCase();
-        if (lower.contains("presente") || lower.contains("completado") || lower.contains("resuelta")
-                || lower.equals("in") || lower.equals("entrada") || lower.contains("corrido")) {
+        String lower = text.trim().toLowerCase(Locale.ROOT);
+        if (lower.equals("present") || lower.equals("completed") || lower.equals("continuous shift")
+                || lower.equals("clock in") || lower.equals("in") || lower.equals("resolved")) {
             bg = UiTheme.SUCCESS_BG;
             fg = UiTheme.SUCCESS;
-        } else if (lower.contains("guardia") || lower.contains("turnos")) {
+        } else if (lower.equals("on guard") || lower.equals("shifts & guards")
+                || lower.equals("on-call guard") || lower.equals("post-guard rest")) {
             bg = UiTheme.PURPLE_BG;
             fg = UiTheme.PURPLE;
-        } else if (lower.contains("retraso") || lower.contains("anticipada") || lower.contains("partido")) {
+        } else if (lower.equals("late") || lower.equals("late arrival") || lower.equals("early departure")
+                || lower.equals("split shift") || lower.equals("justified")) {
             bg = UiTheme.WARNING_BG;
             fg = UiTheme.WARNING;
-        } else if (lower.contains("ausente") || lower.contains("incidencia") || lower.contains("pendiente")
-                || lower.contains("abierta") || lower.equals("out") || lower.equals("salida")) {
+        } else if (lower.equals("absent") || lower.equals("absence") || lower.equals("incident")
+                || lower.equals("pending clock-out") || lower.equals("missing clock-out")
+                || lower.equals("clock out") || lower.equals("out") || lower.equals("open")) {
             bg = UiTheme.DANGER_BG;
             fg = UiTheme.DANGER;
-        } else if (lower.contains("descanso") || lower.contains("festivo") || lower.contains("justificada")
-                || lower.contains("permiso")) {
+        } else if (lower.equals("rest day") || lower.equals("holiday") || lower.equals("excused leave")) {
             bg = UiTheme.INFO_BG;
             fg = UiTheme.INFO;
         }
@@ -63,7 +66,7 @@ public class BadgeTableCellRenderer extends DefaultTableCellRenderer {
         Graphics2D g2 = (Graphics2D) g.create();
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Fondo de la celda
+        // Cell background
         g2.setColor(getBackground());
         g2.fillRect(0, 0, getWidth(), getHeight());
 

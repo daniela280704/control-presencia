@@ -6,20 +6,20 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Invocador de comandos desacoplado de las vistas Swing.
- * Ejecuta operaciones de red fuera del Event Dispatch Thread (EDT) y devuelve
- * resultados o errores de contrato en el EDT.
+ * Command invoker decoupled from Swing views.
+ * Executes network operations off the Event Dispatch Thread (EDT) and delivers
+ * results or API contract errors back on the EDT.
  */
 public class CommandBus {
 
     private final Consumer<Throwable> errorHandler;
 
     public CommandBus(Consumer<Throwable> errorHandler) {
-        this.errorHandler = Objects.requireNonNull(errorHandler, "errorHandler es obligatorio");
+        this.errorHandler = Objects.requireNonNull(errorHandler, "errorHandler is required");
     }
 
     public void execute(Command command) {
-        Objects.requireNonNull(command, "command es obligatorio");
+        Objects.requireNonNull(command, "command is required");
         new SwingWorker<Void, Void>() {
             @Override
             protected Void doInBackground() {
@@ -40,8 +40,8 @@ public class CommandBus {
     }
 
     public <T> void executeAsync(Supplier<T> task, Consumer<T> onSuccess) {
-        Objects.requireNonNull(task, "task es obligatorio");
-        Objects.requireNonNull(onSuccess, "onSuccess es obligatorio");
+        Objects.requireNonNull(task, "task is required");
+        Objects.requireNonNull(onSuccess, "onSuccess is required");
         new SwingWorker<T, Void>() {
             @Override
             protected T doInBackground() {

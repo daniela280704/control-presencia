@@ -146,7 +146,7 @@ public class SqliteSchemaInitializer {
                 stmt.execute(ddl);
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error inicializando el esquema SQLite.", e);
+            throw new IllegalStateException("Error initializing SQLite schema.", e);
         }
     }
 }

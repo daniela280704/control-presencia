@@ -47,13 +47,13 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
     @Override
     public ClockEventRegistrationResult register(RegisterClockCommand command) {
         if (command == null) {
-            throw new InvalidDataException("Faltan los datos para registrar el fichaje.");
+            throw new InvalidDataException("Clock event details are required.");
         }
         if (command.employeeId() == null || command.employeeId().isBlank()) {
-            throw new InvalidDataException("Debes seleccionar un empleado para poder fichar.");
+            throw new InvalidDataException("An employee must be selected to register a clock event.");
         }
         if (command.type() == null) {
-            throw new InvalidDataException("Debes indicar si el fichaje es de entrada o de salida.");
+            throw new InvalidDataException("Clock event type (IN or OUT) must be specified.");
         }
 
         Employee employee = employeeRepository.findById(command.employeeId())
@@ -120,7 +120,7 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
             throw new ScheduleNotAssignedException(employeeId, eventDate);
         }
         throw new DateOutOfPeriodException(
-                "La fecha " + eventDate + " está fuera del periodo de vigencia del horario asignado a este empleado.");
+                "Date " + eventDate + " is outside the validity period of the schedule assigned to this employee.");
     }
 
     private void validateNoDuplicateOrIncoherence(
@@ -128,17 +128,17 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
             LocalDateTime eventTime,
             ClockEventType newType
     ) {
-        String typeLabel = newType == ClockEventType.IN ? "entrada" : "salida";
+        String typeLabel = newType == ClockEventType.IN ? "clock-in" : "clock-out";
         for (ClockEvent existing : windowEvents) {
             long secondsDiff = Math.abs(Duration.between(existing.timestamp(), eventTime).toSeconds());
             if (existing.type() == newType && secondsDiff <= DUPLICATE_WINDOW_SECONDS) {
                 throw new DuplicateClockEventException(
-                        "Ya existe un fichaje de " + typeLabel + " a las " + existing.timestamp().format(TIME_FMT)
-                                + " (diferencia de " + secondsDiff + " segundos).");
+                        "A " + typeLabel + " event already exists at " + existing.timestamp().format(TIME_FMT)
+                                + " (" + secondsDiff + " seconds apart).");
             }
             if (secondsDiff == 0) {
                 throw new DuplicateClockEventException(
-                        "Ya existe un fichaje registrado exactamente a las " + eventTime.format(TIME_FMT) + ".");
+                        "A clock event is already registered at exactly " + eventTime.format(TIME_FMT) + ".");
             }
         }
 
@@ -152,13 +152,13 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
         if (newType == ClockEventType.OUT) {
             if (lastPrior == null || lastPrior.type() != ClockEventType.IN) {
                 throw new IncoherentClockEventException(
-                        "No se puede registrar una salida sin tener una entrada abierta previamente.");
+                        "Cannot register a clock-out without a prior open clock-in.");
             }
             long hoursSinceIn = Duration.between(lastPrior.timestamp(), eventTime).toHours();
             if (hoursSinceIn > 28) {
                 throw new IncoherentClockEventException(
-                        "La última entrada abierta del " + lastPrior.timestamp().format(DATE_TIME_FMT)
-                                + " supera el límite máximo de 28 horas.");
+                        "The last open clock-in from " + lastPrior.timestamp().format(DATE_TIME_FMT)
+                                + " exceeds the 28-hour maximum limit.");
             }
         } else {
             if (lastPrior != null && lastPrior.type() == ClockEventType.IN) {
@@ -166,8 +166,8 @@ public class RegisterClockEventService implements RegisterClockEventUseCase {
                 long hoursSinceIn = Duration.between(lastPrior.timestamp(), eventTime).toHours();
                 if (sameDay || hoursSinceIn < 20) {
                     throw new IncoherentClockEventException(
-                            "Esta persona ya tiene una entrada abierta desde el "
-                                    + lastPrior.timestamp().format(DATE_TIME_FMT) + " pendiente de salida.");
+                            "This employee already has an open clock-in from "
+                                    + lastPrior.timestamp().format(DATE_TIME_FMT) + " awaiting clock-out.");
                 }
             }
         }

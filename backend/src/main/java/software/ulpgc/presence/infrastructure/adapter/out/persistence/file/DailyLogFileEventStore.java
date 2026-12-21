@@ -11,8 +11,8 @@ import java.nio.file.StandardOpenOption;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Adaptador de salida complementario que persiste cada fichaje de forma append-only
- * en ficheros diarios (data/events/YYYY/YYYYMMDD.log) para auditoría inmutable.
+ * Complementary outbound adapter that persists each clock event in append-only mode
+ * to daily files (data/events/YYYY/YYYYMMDD.log) for immutable auditing.
  */
 public class DailyLogFileEventStore implements TrackingEventFileStore {
 
@@ -53,7 +53,7 @@ public class DailyLogFileEventStore implements TrackingEventFileStore {
                     StandardOpenOption.APPEND
             );
         } catch (IOException e) {
-            throw new IllegalStateException("Error escribiendo traza diaria de fichajes.", e);
+            throw new IllegalStateException("Error writing daily clock event log.", e);
         }
     }
 }

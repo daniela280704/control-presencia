@@ -10,8 +10,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Selector visual de hora con panel emergente (cuadrícula de horas 00-23, minutos 00-55,
- * ajuste fino -1/+1 min y botón Ahora) e icono vectorial de reloj.
+ * Visual time picker with a popup panel (hours grid 00-23, minutes 00-55,
+ * fine adjustment -1/+1 min, and Now button) and a vector clock icon.
  */
 public class TimePickerField extends JPanel {
 
@@ -27,7 +27,7 @@ public class TimePickerField extends JPanel {
     private LocalTime selectedTime;
 
     public TimePickerField(LocalTime initialTime, boolean includeSeconds) {
-        this(initialTime, includeSeconds, UiTheme.ACCENT_HORARIOS);
+        this(initialTime, includeSeconds, UiTheme.ACCENT_SCHEDULES);
     }
 
     public TimePickerField(LocalTime initialTime, Color accent) {
@@ -37,7 +37,7 @@ public class TimePickerField extends JPanel {
     public TimePickerField(LocalTime initialTime, boolean includeSeconds, Color accent) {
         super(new BorderLayout(4, 0));
         this.includeSeconds = includeSeconds;
-        this.accent = accent != null ? accent : UiTheme.ACCENT_FICHAJE;
+        this.accent = accent != null ? accent : UiTheme.ACCENT_CLOCKING;
         setOpaque(false);
 
         textField.setFont(UiTheme.FONT_MONO);
@@ -47,7 +47,7 @@ public class TimePickerField extends JPanel {
         textField.setColumns(includeSeconds ? 8 : 5);
 
         openBtn.setIcon(new ClockIcon());
-        openBtn.setToolTipText("Seleccionar hora");
+        openBtn.setToolTipText("Select time");
         openBtn.setMargin(new Insets(4, 8, 4, 8));
         openBtn.setPreferredSize(new Dimension(34, 28));
 
@@ -121,7 +121,7 @@ public class TimePickerField extends JPanel {
         wrapper.setBackground(UiTheme.SURFACE);
         wrapper.setBorder(new EmptyBorder(12, 12, 12, 12));
 
-        // Cabecera: vista previa grande + ajuste fino -1 / +1 min
+        // Header: large preview + fine adjustment -1 / +1 min
         JLabel previewLabel = new JLabel(selectedTime.format(FMT_HM), SwingConstants.CENTER);
         previewLabel.setFont(new Font("Consolas", Font.BOLD, 22));
         previewLabel.setForeground(accent);
@@ -136,12 +136,12 @@ public class TimePickerField extends JPanel {
         topBar.add(previewLabel, BorderLayout.CENTER);
         topBar.add(plusMin, BorderLayout.EAST);
 
-        // Cuadrícula de horas (00..23)
+        // Hours grid (00..23)
         JPanel hoursGrid = new JPanel(new GridLayout(4, 6, 4, 4));
         hoursGrid.setOpaque(false);
         List<JButton> hourButtons = new ArrayList<>();
 
-        // Cuadrícula de minutos (00, 05, ..., 55)
+        // Minutes grid (00, 05, ..., 55)
         JPanel minsGrid = new JPanel(new GridLayout(2, 6, 4, 4));
         minsGrid.setOpaque(false);
         List<JButton> minButtons = new ArrayList<>();
@@ -201,10 +201,10 @@ public class TimePickerField extends JPanel {
         grids.setOpaque(false);
         grids.setLayout(new BoxLayout(grids, BoxLayout.Y_AXIS));
 
-        JLabel hLbl = UiTheme.fieldLabel("Hora");
+        JLabel hLbl = UiTheme.fieldLabel("Hour");
         hLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         hoursGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
-        JLabel mLbl = UiTheme.fieldLabel("Minutos");
+        JLabel mLbl = UiTheme.fieldLabel("Minutes");
         mLbl.setAlignmentX(Component.LEFT_ALIGNMENT);
         minsGrid.setAlignmentX(Component.LEFT_ALIGNMENT);
 
@@ -216,17 +216,17 @@ public class TimePickerField extends JPanel {
         grids.add(Box.createVerticalStrut(4));
         grids.add(minsGrid);
 
-        // Pie: Ahora + Listo
+        // Footer: Now + Done
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         footer.setOpaque(false);
-        JButton nowBtn = UiTheme.outlineButton("Ahora");
+        JButton nowBtn = UiTheme.outlineButton("Now");
         nowBtn.setMargin(new Insets(3, 10, 3, 10));
         nowBtn.addActionListener(e -> {
             LocalTime now = LocalTime.now();
             setTime(LocalTime.of(now.getHour(), now.getMinute()));
             refreshStyles.run();
         });
-        JButton okBtn = UiTheme.primaryButton("Aceptar", accent);
+        JButton okBtn = UiTheme.primaryButton("Done", accent);
         okBtn.setMargin(new Insets(3, 12, 3, 12));
         okBtn.addActionListener(e -> popup.setVisible(false));
         footer.add(nowBtn);
@@ -263,7 +263,7 @@ public class TimePickerField extends JPanel {
     }
 
     /**
-     * Icono vectorial de reloj dibujado con Graphics2D para nitidez en cualquier pantalla.
+     * Vector clock icon drawn with Graphics2D for crisp rendering on any display.
      */
     private static final class ClockIcon implements Icon {
         @Override

@@ -6,12 +6,12 @@
 
     <parent>
         <groupId>software.ulpgc</groupId>
-        <artifactId>control-presencia</artifactId>
-        <version>2.8.4</version>
+        <artifactId>presence-control</artifactId>
+        <version>3.0.0</version>
     </parent>
 
     <artifactId>frontend-app</artifactId>
-    <name>Presence Frontend App - Aplicación Unificada con 3 Módulos (Swing)</name>
+    <name>Presence Frontend App - Unified Desktop Shell with 3 Modules (Swing)</name>
 
     <dependencies>
         <dependency>
@@ -20,15 +20,15 @@
         </dependency>
         <dependency>
             <groupId>software.ulpgc</groupId>
-            <artifactId>frontend-fichaje</artifactId>
+            <artifactId>frontend-clocking</artifactId>
         </dependency>
         <dependency>
             <groupId>software.ulpgc</groupId>
-            <artifactId>frontend-consulta</artifactId>
+            <artifactId>frontend-monitoring</artifactId>
         </dependency>
         <dependency>
             <groupId>software.ulpgc</groupId>
-            <artifactId>frontend-horarios</artifactId>
+            <artifactId>frontend-schedules</artifactId>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

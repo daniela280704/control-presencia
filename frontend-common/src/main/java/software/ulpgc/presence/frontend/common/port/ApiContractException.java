@@ -8,7 +8,7 @@ public class ApiContractException extends RuntimeException {
     private final String timestamp;
 
     public ApiContractException(int status, String errorCode, String message, String path, String timestamp) {
-        super(message != null && !message.isBlank() ? message : "Error de comunicación con el backend");
+        super(message != null && !message.isBlank() ? message : "Communication error with the backend");
         this.status = status;
         this.errorCode = errorCode != null ? errorCode : "HTTP_ERROR";
         this.path = path != null ? path : "";

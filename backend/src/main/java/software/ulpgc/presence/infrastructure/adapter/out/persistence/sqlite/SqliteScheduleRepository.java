@@ -85,7 +85,7 @@ public class SqliteScheduleRepository implements ScheduleRepository {
                 throw e;
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando horario en SQLite: " + schedule.id(), e);
+            throw new IllegalStateException("Error saving schedule in SQLite: " + schedule.id(), e);
         }
     }
 
@@ -103,7 +103,7 @@ public class SqliteScheduleRepository implements ScheduleRepository {
                 return Optional.of(map(rs, slots));
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando horario por id: " + id, e);
+            throw new IllegalStateException("Error querying schedule by id: " + id, e);
         }
     }
 
@@ -122,7 +122,7 @@ public class SqliteScheduleRepository implements ScheduleRepository {
                 return Optional.of(map(rs, slots));
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando horario por código: " + code, e);
+            throw new IllegalStateException("Error querying schedule by code: " + code, e);
         }
     }
 
@@ -140,7 +140,7 @@ public class SqliteScheduleRepository implements ScheduleRepository {
             }
             return result;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error listando horarios.", e);
+            throw new IllegalStateException("Error listing schedules.", e);
         }
     }
 
@@ -152,7 +152,7 @@ public class SqliteScheduleRepository implements ScheduleRepository {
             ps.setString(1, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error eliminando horario: " + id, e);
+            throw new IllegalStateException("Error deleting schedule: " + id, e);
         }
     }
 

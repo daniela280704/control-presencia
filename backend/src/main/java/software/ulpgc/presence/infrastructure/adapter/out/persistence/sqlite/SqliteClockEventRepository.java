@@ -42,7 +42,7 @@ public class SqliteClockEventRepository implements ClockEventRepository {
             ps.executeUpdate();
             return event;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando fichaje: " + event.id(), e);
+            throw new IllegalStateException("Error saving clock event: " + event.id(), e);
         }
     }
 
@@ -71,7 +71,7 @@ public class SqliteClockEventRepository implements ClockEventRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando fichajes del empleado " + employeeId, e);
+            throw new IllegalStateException("Error querying clock events for employee " + employeeId, e);
         }
     }
 
@@ -89,7 +89,7 @@ public class SqliteClockEventRepository implements ClockEventRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando fichajes recientes.", e);
+            throw new IllegalStateException("Error querying recent clock events.", e);
         }
     }
 

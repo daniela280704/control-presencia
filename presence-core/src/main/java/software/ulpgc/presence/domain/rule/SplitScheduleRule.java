@@ -9,8 +9,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Regla explícita para horarios partidos de tienda o restaurante (p. ej. 11:00-15:30 y 19:00-23:30).
- * Evalúa cada tramo de forma independiente y no contabiliza la pausa intermedia como tiempo trabajado.
+ * Explicit evaluation rule for split schedules in retail or restaurants (e.g., 11:00-15:30 and 19:00-23:30).
+ * Evaluates each time slot independently and excludes the intermediate break from worked time.
  */
 public class SplitScheduleRule implements ScheduleEvaluationRule {
 
@@ -40,7 +40,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.ABSENCE,
                         "ALL_SLOTS",
-                        "Ausencia completa en horario partido (" + sortedSlots.size() + " tramos sin fichajes).",
+                        "Full absence on split schedule (" + sortedSlots.size() + " slots with no clock events).",
                         -expectedMinutes
                 ));
                 return new RuleEvaluationResult(
@@ -56,7 +56,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                         false,
                         incidents,
                         RULE_NAME,
-                        "Sin fichajes en ninguno de los tramos del horario partido."
+                        "No clock events recorded in any slot of the split schedule."
                 );
             }
             return new RuleEvaluationResult(
@@ -72,7 +72,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                     false,
                     incidents,
                     RULE_NAME,
-                    "Horario partido pendiente de inicio."
+                    "Split schedule pending start."
             );
         }
 
@@ -98,7 +98,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                             context.date(),
                             IncidentType.ABSENCE,
                             slot.label(),
-                            "Ausencia en tramo '" + slot.label() + "' (" + slot.startTime() + "-" + slot.endTime() + ").",
+                            "Absence in slot '" + slot.label() + "' (" + slot.startTime() + "-" + slot.endTime() + ").",
                             -slot.durationMinutes()
                     ));
                 }
@@ -115,7 +115,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.LATE_ARRIVAL,
                         slot.label(),
-                        "Retraso de " + late + " min en tramo '" + slot.label() + "' (entrada " + matched.clockIn().toLocalTime() + ").",
+                        "Late arrival of " + late + " min in slot '" + slot.label() + "' (clock-in " + matched.clockIn().toLocalTime() + ").",
                         -late
                 ));
             }
@@ -128,7 +128,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                             context.date(),
                             IncidentType.MISSING_CLOCK_OUT,
                             slot.label(),
-                            "Salida pendiente en tramo '" + slot.label() + "' (fin esperado " + slot.endTime() + ").",
+                            "Pending clock-out in slot '" + slot.label() + "' (expected end " + slot.endTime() + ").",
                             0
                     ));
                 } else {
@@ -142,7 +142,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.EARLY_DEPARTURE,
                         slot.label(),
-                        "Salida anticipada de " + early + " min en tramo '" + slot.label() + "' (salida " + matched.clockOut().toLocalTime() + ").",
+                        "Early departure of " + early + " min in slot '" + slot.label() + "' (clock-out " + matched.clockOut().toLocalTime() + ").",
                         -early
                 ));
             }
@@ -155,7 +155,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.OVERTIME,
                     "SPLIT_TOTAL",
-                    "Exceso horario de " + overtime + " min en el cómputo total del horario partido.",
+                    "Overtime of " + overtime + " min across the total split schedule.",
                     overtime
             ));
         }
@@ -190,7 +190,7 @@ public class SplitScheduleRule implements ScheduleEvaluationRule {
                 false,
                 incidents,
                 RULE_NAME,
-                "Evaluación independiente de " + sortedSlots.size() + " tramos en horario partido."
+                "Independent evaluation of " + sortedSlots.size() + " slots in split schedule."
         );
     }
 

@@ -18,7 +18,7 @@ public class SqliteConnectionProvider {
                 Files.createDirectories(parent);
             }
         } catch (Exception e) {
-            throw new IllegalStateException("No se pudo crear el directorio para la base de datos: " + databasePath, e);
+            throw new IllegalStateException("Could not create directory for database: " + databasePath, e);
         }
         this.jdbcUrl = "jdbc:sqlite:" + databasePath;
     }

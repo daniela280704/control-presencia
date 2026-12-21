@@ -13,10 +13,10 @@ public record AppConfig(
     }
 
     public static AppConfig fromArgsAndEnvironment(String[] args) {
-        int port = parseIntEnv("CONTROL_PRESENCIA_PORT", parseIntEnv("PORT", 8080));
-        String dbPath = getEnvOrDefault("CONTROL_PRESENCIA_DB", "data/control-presencia.db");
-        String eventDir = getEnvOrDefault("CONTROL_PRESENCIA_EVENT_LOG_DIR", "data/events");
-        boolean seed = Boolean.parseBoolean(getEnvOrDefault("CONTROL_PRESENCIA_SEED", "true"));
+        int port = parseIntEnv("PRESENCE_CONTROL_PORT", parseIntEnv("PORT", 8080));
+        String dbPath = getEnvOrDefault("PRESENCE_CONTROL_DB", "data/presence-control.db");
+        String eventDir = getEnvOrDefault("PRESENCE_CONTROL_EVENT_LOG_DIR", "data/events");
+        boolean seed = Boolean.parseBoolean(getEnvOrDefault("PRESENCE_CONTROL_SEED", "true"));
 
         if (args != null) {
             for (String arg : args) {
