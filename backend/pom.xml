@@ -7,7 +7,7 @@
     <parent>
         <groupId>software.ulpgc</groupId>
         <artifactId>presence-control</artifactId>
-        <version>2.8.4</version>
+        <version>3.0.0</version>
     </parent>
 
     <artifactId>backend</artifactId>
