@@ -14,19 +14,19 @@ public record ShiftException(
 ) {
     public ShiftException {
         if (id == null || id.isBlank()) {
-            throw new InvalidDataException("El identificador de la excepción es obligatorio.");
+            throw new InvalidDataException("Shift exception ID is required.");
         }
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador del empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         if (date == null) {
-            throw new InvalidDataException("La fecha de la excepción es obligatoria.");
+            throw new InvalidDataException("Shift exception date is required.");
         }
         if (type == null) {
-            throw new InvalidDataException("El tipo de excepción o guardia es obligatorio.");
+            throw new InvalidDataException("Shift exception or guard duty type is required.");
         }
         if ((type == ShiftExceptionType.SHIFT_OVERRIDE || type == ShiftExceptionType.GUARD_DUTY) && customSlot == null) {
-            throw new InvalidDataException("Un cambio de turno o guardia requiere indicar el tramo horario específico.");
+            throw new InvalidDataException("A shift override or guard duty requires specifying a custom time slot.");
         }
         reason = reason == null ? "" : reason.trim();
     }

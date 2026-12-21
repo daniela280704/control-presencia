@@ -55,13 +55,13 @@ public class AttendanceQueryController {
         String format = ctx.queryParam("format");
 
         if ("json".equalsIgnoreCase(format)) {
-            ctx.header("Content-Disposition", "attachment; filename=\"informe-presencia-" + employeeId + ".json\"");
+            ctx.header("Content-Disposition", "attachment; filename=\"attendance-report-" + employeeId + ".json\"");
             ctx.json(queryUseCase.getPeriodReport(employeeId, from, to, now));
             return;
         }
         String csv = queryUseCase.exportPeriodReportCsv(employeeId, from, to, now);
         ctx.contentType("text/csv; charset=UTF-8");
-        ctx.header("Content-Disposition", "attachment; filename=\"informe-presencia-" + employeeId + ".csv\"");
+        ctx.header("Content-Disposition", "attachment; filename=\"attendance-report-" + employeeId + ".csv\"");
         ctx.result(csv);
     }
 

@@ -9,11 +9,11 @@ import java.awt.*;
 import java.awt.event.MouseEvent;
 
 /**
- * JTable responsiva:
- * - Ajusta automáticamente el ancho de cada columna al contenido real para que códigos,
- *   nombres y tramos se lean completos sin truncarse.
- * - En ventanas anchas ocupa el 100% del viewport; en ventanas estrechas activa scroll horizontal.
- * - Muestra tooltip con el texto completo de cualquier celda al pasar el ratón por encima.
+ * Responsive JTable:
+ * - Automatically fits each column width to its actual content so codes,
+ *   names, and time slots remain readable without truncation.
+ * - Fills 100% of the viewport on wide windows and enables horizontal scrolling on narrow ones.
+ * - Displays a tooltip with the full text of any hovered cell.
  */
 public class ResponsiveTable extends JTable {
 

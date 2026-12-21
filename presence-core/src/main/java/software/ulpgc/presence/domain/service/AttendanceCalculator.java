@@ -16,9 +16,9 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Servicio puro de dominio encargado de evaluar el cumplimiento diario y de periodo
- * combinando horario asignado, reglas explícitas, excepciones/guardias, festivos,
- * fichajes e incidencias justificadas.
+ * Pure domain service responsible for evaluating daily and period attendance compliance
+ * by combining assigned schedules, explicit evaluation rules, shift exceptions/guards,
+ * holidays, clock events, and justified incidents.
  */
 public class AttendanceCalculator {
 
@@ -52,7 +52,7 @@ public class AttendanceCalculator {
                     false, false, false,
                     persistedIncidents,
                     "NoSchedule",
-                    "El empleado no tiene horario asignado para esta fecha."
+                    "Employee has no schedule assigned for this date."
             );
         }
 
@@ -69,7 +69,7 @@ public class AttendanceCalculator {
                     false, false, false,
                     persistedIncidents,
                     "Exception:JustifiedLeave",
-                    "Permiso o ausencia justificada: " + exception.reason()
+                    "Excused leave or justified absence: " + exception.reason()
             );
         }
 
@@ -86,7 +86,7 @@ public class AttendanceCalculator {
                     false, false, false,
                     persistedIncidents,
                     "Exception:PostGuardRest",
-                    "Descanso compensatorio post-guardia: " + exception.reason()
+                    "Post-guard compensatory rest: " + exception.reason()
             );
         }
 
@@ -108,7 +108,7 @@ public class AttendanceCalculator {
                     false, false, false,
                     persistedIncidents,
                     "HolidayCalendarRule",
-                    "Día festivo: " + holiday.name() + " (" + holiday.workCenter() + ")."
+                    "Public holiday: " + holiday.name() + " (" + holiday.workCenter() + ")."
             );
         }
 
@@ -122,7 +122,7 @@ public class AttendanceCalculator {
                     false, false, false,
                     persistedIncidents,
                     "NonWorkingDay",
-                    "Día de descanso según calendario semanal."
+                    "Rest day according to weekly schedule."
             );
         }
 

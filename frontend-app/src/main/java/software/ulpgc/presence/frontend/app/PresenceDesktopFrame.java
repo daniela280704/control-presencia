@@ -16,9 +16,9 @@ import java.util.*;
 import java.util.List;
 
 /**
- * Contenedor unificado (Shell) con menú lateral izquierdo en acordeón:
- * los 3 módulos principales se despliegan mostrando sus submódulos y el área
- * principal muestra una cabecera minimalista sin pestañas duplicadas.
+ * Unified shell container with a collapsible left accordion sidebar:
+ * the 3 main modules expand to show their submodules while the main area
+ * renders a clean header without duplicate tabs.
  */
 public class PresenceDesktopFrame extends JFrame {
 
@@ -41,7 +41,7 @@ public class PresenceDesktopFrame extends JFrame {
 
     private final JLabel breadcrumbModule = new JLabel();
     private final JLabel breadcrumbSubmodule = new JLabel();
-    private final StatusPill healthPill = new StatusPill("● Conectando...");
+    private final StatusPill healthPill = new StatusPill("● Connecting...");
 
     private PresenceModuleView activeModule;
     private int activeSubmoduleIndex = 0;
@@ -49,7 +49,7 @@ public class PresenceDesktopFrame extends JFrame {
     private final javax.swing.Timer autoSyncTimer;
 
     public PresenceDesktopFrame(PresenceGateway gateway, List<PresenceModuleView> modules) {
-        super("Control de Presencia");
+        super("Presence Control");
         this.apiBaseUrl = gateway.baseUrl();
         this.modules = List.copyOf(modules);
 
@@ -81,7 +81,7 @@ public class PresenceDesktopFrame extends JFrame {
 
         buildSidebar();
 
-        // Cabecera minimalista sobre el área de contenido
+        // Minimalist header over the content area
         JPanel topBar = new JPanel(new BorderLayout(12, 0));
         topBar.setBackground(UiTheme.SURFACE);
         topBar.setPreferredSize(new Dimension(0, HEADER_HEIGHT));
@@ -94,7 +94,7 @@ public class PresenceDesktopFrame extends JFrame {
 
         JButton toggleSidebarBtn = UiTheme.outlineButton("");
         toggleSidebarBtn.setIcon(new MenuIcon());
-        toggleSidebarBtn.setToolTipText("Mostrar u ocultar menú lateral");
+        toggleSidebarBtn.setToolTipText("Toggle navigation sidebar");
         toggleSidebarBtn.setMargin(new Insets(6, 9, 6, 9));
         toggleSidebarBtn.addActionListener(e -> toggleSidebar());
 
@@ -121,8 +121,8 @@ public class PresenceDesktopFrame extends JFrame {
 
         JPanel right = new JPanel(new GridBagLayout());
         right.setOpaque(false);
-        healthPill.setPill("● Conectando...", UiTheme.SURFACE_ALT, UiTheme.TEXT_MUTED, UiTheme.BORDER);
-        healthPill.setToolTipText("Conectando con " + apiBaseUrl);
+        healthPill.setPill("● Connecting...", UiTheme.SURFACE_ALT, UiTheme.TEXT_MUTED, UiTheme.BORDER);
+        healthPill.setToolTipText("Connecting to " + apiBaseUrl);
         right.add(healthPill);
 
         topBar.add(toggleWrap, BorderLayout.WEST);
@@ -146,7 +146,7 @@ public class PresenceDesktopFrame extends JFrame {
         sidebarPanel.setPreferredSize(new Dimension(258, 600));
         sidebarPanel.setBorder(new MatteBorder(0, 0, 0, 1, SIDEBAR_BORDER));
 
-        // Marca superior (misma altura exacta que topBar para alinear la línea divisoria)
+        // Brand header (exact same height as topBar to keep the horizontal divider aligned)
         JPanel brandBox = new JPanel(new BorderLayout(12, 0));
         brandBox.setBackground(SIDEBAR_BG);
         brandBox.setPreferredSize(new Dimension(258, HEADER_HEIGHT));
@@ -162,14 +162,14 @@ public class PresenceDesktopFrame extends JFrame {
         markWrap.setOpaque(false);
         markWrap.add(mark);
 
-        JLabel appName = new JLabel("Control de Presencia");
+        JLabel appName = new JLabel("Presence Control");
         appName.setFont(new Font("Segoe UI", Font.BOLD, 15));
         appName.setForeground(UiTheme.TEXT);
 
         brandBox.add(markWrap, BorderLayout.WEST);
         brandBox.add(appName, BorderLayout.CENTER);
 
-        // Lista acordeón de módulos y submódulos
+        // Accordion navigation list of modules and submodules
         JPanel navStack = new JPanel();
         navStack.setBackground(SIDEBAR_BG);
         navStack.setLayout(new BoxLayout(navStack, BoxLayout.Y_AXIS));
@@ -195,8 +195,8 @@ public class PresenceDesktopFrame extends JFrame {
         navScroll.getViewport().setBackground(SIDEBAR_BG);
         navScroll.getVerticalScrollBar().setUnitIncrement(16);
 
-        // Pie discreto del sidebar
-        JLabel footer = new JLabel("Arquitectura Hexagonal · Java 17");
+        // Subtle sidebar footer
+        JLabel footer = new JLabel("Hexagonal Architecture · Java 17");
         footer.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         footer.setForeground(UiTheme.TEXT_MUTED);
         footer.setBorder(new CompoundBorder(
@@ -269,7 +269,7 @@ public class PresenceDesktopFrame extends JFrame {
         this.activeModule = target;
         this.activeSubmoduleIndex = Math.max(0, Math.min(subIndex, target.submoduleNames().size() - 1));
 
-        // Garantizar que el módulo seleccionado esté desplegado en el acordeón
+        // Ensure the selected module is expanded in the accordion
         ModuleSection activeSec = sections.get(target.moduleKey());
         if (activeSec != null && !activeSec.subPanel.isVisible()) {
             activeSec.subPanel.setVisible(true);
@@ -321,13 +321,13 @@ public class PresenceDesktopFrame extends JFrame {
 
     private void setHealthOnline(HealthStatus status) {
         String ver = status != null && status.version() != null ? status.version() : "OK";
-        healthPill.setPill("● Conectado", UiTheme.SUCCESS_BG, UiTheme.SUCCESS, new Color(0x86EFAC));
-        healthPill.setToolTipText("Servidor activo · v" + ver + " · " + apiBaseUrl);
+        healthPill.setPill("● Connected", UiTheme.SUCCESS_BG, UiTheme.SUCCESS, new Color(0x86EFAC));
+        healthPill.setToolTipText("Server active · v" + ver + " · " + apiBaseUrl);
     }
 
     private void setHealthOffline() {
-        healthPill.setPill("● Sin conexión", UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5));
-        healthPill.setToolTipText("No se pudo conectar con " + apiBaseUrl);
+        healthPill.setPill("● Offline", UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5));
+        healthPill.setToolTipText("Unable to connect to " + apiBaseUrl);
     }
 
     @Override
@@ -364,9 +364,9 @@ public class PresenceDesktopFrame extends JFrame {
             g2.setColor(Color.WHITE);
             g2.setFont(new Font("Segoe UI", Font.BOLD, 14));
             FontMetrics fm = g2.getFontMetrics();
-            int tx = (getWidth() - fm.stringWidth("CP")) / 2;
+            int tx = (getWidth() - fm.stringWidth("PC")) / 2;
             int ty = ((getHeight() - fm.getHeight()) / 2) + fm.getAscent();
-            g2.drawString("CP", tx, ty);
+            g2.drawString("PC", tx, ty);
             g2.dispose();
         }
     }
@@ -420,18 +420,18 @@ public class PresenceDesktopFrame extends JFrame {
                 g2.fillRoundRect(0, 1, w, h - 2, 10, 10);
             }
 
-            // Punto indicador de estado del módulo
+            // Module status indicator dot
             g2.setColor(activeModule ? accent : new Color(0x94A3B8));
             g2.fillOval(12, (h - 8) / 2, 8, 8);
 
-            // Título del módulo
+            // Module title
             g2.setFont(new Font("Segoe UI", Font.BOLD, 13));
             g2.setColor(activeModule ? UiTheme.TEXT : SIDEBAR_MUTED);
             FontMetrics fm = g2.getFontMetrics();
             int ty = ((h - fm.getHeight()) / 2) + fm.getAscent();
             g2.drawString(label, 30, ty);
 
-            // Flecha vectorial desplegable (chevron v / >)
+            // Vector accordion chevron (v / >)
             g2.setColor(UiTheme.TEXT_MUTED);
             g2.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
             int cx = w - 18;
@@ -484,7 +484,7 @@ public class PresenceDesktopFrame extends JFrame {
             int w = getWidth();
             int h = getHeight();
 
-            // Línea guía vertical sutil a la izquierda
+            // Subtle left vertical guide line
             g2.setColor(active ? accent : SIDEBAR_GUIDE);
             g2.fillRoundRect(2, 4, 2, h - 8, 2, 2);
 

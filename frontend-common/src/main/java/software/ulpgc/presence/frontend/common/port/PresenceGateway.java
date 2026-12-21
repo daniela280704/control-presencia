@@ -7,8 +7,8 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Puerto de comunicación sustituible entre las aplicaciones frontend y el backend.
- * Ningún frontend accede directamente a la base de datos ni a clases del backend.
+ * Replaceable communication port between frontend applications and the backend.
+ * No frontend directly accesses the database or backend classes.
  */
 public interface PresenceGateway {
 

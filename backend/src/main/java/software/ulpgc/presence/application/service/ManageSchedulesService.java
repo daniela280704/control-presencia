@@ -38,7 +38,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
     @Override
     public Schedule createSchedule(SaveScheduleCommand command) {
         if (command == null) {
-            throw new InvalidDataException("Los datos del horario son obligatorios.");
+            throw new InvalidDataException("Schedule details are required.");
         }
         String id = "SCH-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
         Schedule schedule = new Schedule(
@@ -60,7 +60,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "CREATE_SCHEDULE",
                 "SCHEDULE",
                 saved.id(),
-                "Creado horario '" + saved.name() + "' (" + saved.type() + ") para " + saved.workCenter()
+                "Created schedule '" + saved.name() + "' (" + saved.type() + ") for " + saved.workCenter()
         );
         return saved;
     }
@@ -70,7 +70,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
         Schedule existing = scheduleRepository.findById(scheduleId)
                 .orElseThrow(() -> new ScheduleNotFoundException(scheduleId));
         if (command == null) {
-            throw new InvalidDataException("Los datos de actualización del horario son obligatorios.");
+            throw new InvalidDataException("Schedule update details are required.");
         }
         Schedule updated = new Schedule(
                 existing.id(),
@@ -91,7 +91,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "UPDATE_SCHEDULE",
                 "SCHEDULE",
                 saved.id(),
-                "Modificado horario '" + saved.name() + "' (" + saved.type() + ")"
+                "Updated schedule '" + saved.name() + "' (" + saved.type() + ")"
         );
         return saved;
     }
@@ -107,7 +107,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "DELETE_SCHEDULE",
                 "SCHEDULE",
                 scheduleId,
-                "Eliminado horario '" + existing.name() + "'"
+                "Deleted schedule '" + existing.name() + "'"
         );
     }
 
@@ -125,7 +125,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
     @Override
     public ScheduleAssignment assignSchedule(AssignScheduleCommand command) {
         if (command == null) {
-            throw new InvalidDataException("Los datos de asignación son obligatorios.");
+            throw new InvalidDataException("Schedule assignment details are required.");
         }
         var employee = employeeRepository.findById(command.employeeId())
                 .orElseThrow(() -> new EmployeeNotFoundException(command.employeeId()));
@@ -147,8 +147,8 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "ASSIGN_SCHEDULE",
                 "SCHEDULE_ASSIGNMENT",
                 saved.id(),
-                "Asignado horario '" + schedule.name() + "' a " + employee.fullName()
-                        + " (" + saved.startDate() + " a " + saved.endDate() + ")"
+                "Assigned schedule '" + schedule.name() + "' to " + employee.fullName()
+                        + " (" + saved.startDate() + " to " + saved.endDate() + ")"
         );
         return saved;
     }
@@ -164,7 +164,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
     @Override
     public ShiftException registerShiftException(RegisterShiftExceptionCommand command) {
         if (command == null) {
-            throw new InvalidDataException("Los datos de turno/guardia/excepción son obligatorios.");
+            throw new InvalidDataException("Shift/guard/exception details are required.");
         }
         var employee = employeeRepository.findById(command.employeeId())
                 .orElseThrow(() -> new EmployeeNotFoundException(command.employeeId()));
@@ -184,8 +184,8 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "REGISTER_" + saved.type().name(),
                 "SHIFT_EXCEPTION",
                 saved.id(),
-                "Registrado " + saved.type() + " para " + employee.fullName()
-                        + " el " + saved.date() + ": " + saved.reason()
+                "Registered " + saved.type() + " for " + employee.fullName()
+                        + " on " + saved.date() + ": " + saved.reason()
         );
         return saved;
     }
@@ -204,7 +204,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
     public void deleteShiftException(String exceptionId, String actor) {
         boolean deleted = shiftExceptionRepository.deleteById(exceptionId);
         if (!deleted) {
-            throw new ResourceNotFoundException("No existe ninguna excepción/guardia con identificador: " + exceptionId);
+            throw new ResourceNotFoundException("No shift exception/guard found with ID: " + exceptionId);
         }
         AuditRecorder.record(
                 auditLogRepository,
@@ -212,7 +212,7 @@ public class ManageSchedulesService implements ManageSchedulesUseCase {
                 "DELETE_SHIFT_EXCEPTION",
                 "SHIFT_EXCEPTION",
                 exceptionId,
-                "Eliminada excepción/guardia " + exceptionId
+                "Deleted shift exception/guard " + exceptionId
         );
     }
 }

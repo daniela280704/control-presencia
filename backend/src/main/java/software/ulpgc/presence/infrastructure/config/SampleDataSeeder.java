@@ -14,8 +14,9 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Carga inicial idempotente de datos ficticios (sin datos personales reales)
- * con los tres casos obligatorios: oficina corrido, restaurante partido y hospital turnos/guardias.
+ * Idempotent initial seeder of fictional demo data (no real personal data)
+ * covering the three required scenarios: office continuous shift, restaurant split shift,
+ * and hospital rotating shifts / on-call guards.
  */
 public class SampleDataSeeder {
 
@@ -59,49 +60,49 @@ public class SampleDataSeeder {
         LocalDate yearStart = today.minusMonths(6);
         LocalDate yearEnd = today.plusMonths(6);
 
-        // 1. Tres horarios de referencia (corrido, partido, turnos/guardias)
+        // 1. Three reference schedules (continuous, split, rotating shifts / guards)
         Schedule officeSchedule = new Schedule(
-                "sch-oficina-corrido",
-                "HOR-OFI-01",
-                "Oficina - Jornada Continua",
-                "Horario corrido estándar de lunes a viernes de 08:00 a 15:00 (7h) con 10 min de cortesía.",
+                "sch-office-continuous",
+                "SCH-OFF-01",
+                "Office - Continuous Shift",
+                "Standard continuous shift Monday to Friday from 08:00 to 15:00 (7h) with 10 min grace period.",
                 ScheduleType.CONTINUOUS,
-                "OFICINA_CENTRAL",
+                "CENTRAL_OFFICE",
                 EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-                List.of(new TimeSlot("Jornada continua", LocalTime.of(8, 0), LocalTime.of(15, 0), false)),
+                List.of(new TimeSlot("Continuous shift", LocalTime.of(8, 0), LocalTime.of(15, 0), false)),
                 10,
                 true
         );
 
         Schedule restaurantSchedule = new Schedule(
-                "sch-restaurante-partido",
-                "HOR-RES-01",
-                "Restaurante - Horario Partido",
-                "Servicio de almuerzo (11:00-15:30) y cena (19:00-23:30) con pausa intermedia no computable.",
+                "sch-restaurant-split",
+                "SCH-RES-01",
+                "Restaurant - Split Shift",
+                "Lunch service (11:00-15:30) and dinner service (19:00-23:30) with an unpaid mid-day break.",
                 ScheduleType.SPLIT,
-                "RESTAURANTE_ATLANTICO",
+                "ATLANTIC_RESTAURANT",
                 EnumSet.allOf(DayOfWeek.class),
                 List.of(
-                        new TimeSlot("Servicio mediodía", LocalTime.of(11, 0), LocalTime.of(15, 30), false),
-                        new TimeSlot("Servicio noche", LocalTime.of(19, 0), LocalTime.of(23, 30), false)
+                        new TimeSlot("Midday service", LocalTime.of(11, 0), LocalTime.of(15, 30), false),
+                        new TimeSlot("Evening service", LocalTime.of(19, 0), LocalTime.of(23, 30), false)
                 ),
                 10,
                 true
         );
 
         Schedule hospitalSchedule = new Schedule(
-                "sch-hospital-turnos",
-                "HOR-HOS-01",
-                "Hospital - Turnos Rotatorios y Guardias",
-                "Cobertura continua 24/7 con turnos Mañana, Tarde, Noche (cruza medianoche) y Guardia 24h.",
+                "sch-hospital-shifts",
+                "SCH-HOS-01",
+                "Hospital - Rotating Shifts & On-Call Guards",
+                "Continuous 24/7 coverage with Morning, Afternoon, Night (crosses midnight), and 24h On-Call Guard shifts.",
                 ScheduleType.SHIFT_GUARD,
-                "HOSPITAL_INSULAR",
+                "INSULAR_HOSPITAL",
                 EnumSet.allOf(DayOfWeek.class),
                 List.of(
-                        new TimeSlot("Turno Mañana", LocalTime.of(8, 0), LocalTime.of(15, 0), false),
-                        new TimeSlot("Turno Tarde", LocalTime.of(15, 0), LocalTime.of(22, 0), false),
-                        new TimeSlot("Turno Noche", LocalTime.of(22, 0), LocalTime.of(8, 0), true),
-                        new TimeSlot("Guardia 24h", LocalTime.of(8, 0), LocalTime.of(8, 0), true)
+                        new TimeSlot("Morning Shift", LocalTime.of(8, 0), LocalTime.of(15, 0), false),
+                        new TimeSlot("Afternoon Shift", LocalTime.of(15, 0), LocalTime.of(22, 0), false),
+                        new TimeSlot("Night Shift", LocalTime.of(22, 0), LocalTime.of(8, 0), true),
+                        new TimeSlot("24h On-Call Guard", LocalTime.of(8, 0), LocalTime.of(8, 0), true)
                 ),
                 10,
                 true
@@ -111,39 +112,39 @@ public class SampleDataSeeder {
         scheduleRepository.save(restaurantSchedule);
         scheduleRepository.save(hospitalSchedule);
 
-        // 2. Empleados ficticios de prueba (sin datos personales reales)
+        // 2. Fictional demo employees (no real personal data)
         List<Employee> employees = List.of(
-                new Employee("emp-oficina-01", "EMP-101", "Lucía Vega (Demo)", "Administración", "OFICINA_CENTRAL", "Analista", true),
-                new Employee("emp-oficina-02", "EMP-102", "Mateo Suárez (Demo)", "Ingeniería", "OFICINA_CENTRAL", "Desarrollador", true),
-                new Employee("emp-rest-01", "EMP-201", "Sofía Martín (Demo)", "Sala", "RESTAURANTE_ATLANTICO", "Jefa de Sala", true),
-                new Employee("emp-rest-02", "EMP-202", "Hugo Cabrera (Demo)", "Cocina", "RESTAURANTE_ATLANTICO", "Cocinero", true),
-                new Employee("emp-hosp-01", "EMP-301", "Dra. Elena Navarro (Demo)", "Urgencias", "HOSPITAL_INSULAR", "Médica Adjunta", true),
-                new Employee("emp-hosp-02", "EMP-302", "Enf. Carlos Santana (Demo)", "UCI", "HOSPITAL_INSULAR", "Enfermero", true),
-                new Employee("emp-sin-horario", "EMP-999", "Alex Prueba Sin Horario", "Pruebas QA", "OFICINA_CENTRAL", "Pendiente asignación", true)
+                new Employee("emp-office-01", "EMP-101", "Alice Reed (Demo)", "Administration", "CENTRAL_OFFICE", "Analyst", true),
+                new Employee("emp-office-02", "EMP-102", "Mark Brooks (Demo)", "Engineering", "CENTRAL_OFFICE", "Developer", true),
+                new Employee("emp-rest-01", "EMP-201", "Sofia Clark (Demo)", "Dining Room", "ATLANTIC_RESTAURANT", "Floor Manager", true),
+                new Employee("emp-rest-02", "EMP-202", "Hugo Grant (Demo)", "Kitchen", "ATLANTIC_RESTAURANT", "Chef", true),
+                new Employee("emp-hosp-01", "EMP-301", "Dr. Elena Morris (Demo)", "Emergency", "INSULAR_HOSPITAL", "Attending Physician", true),
+                new Employee("emp-hosp-02", "EMP-302", "Nurse Carlos Vega (Demo)", "ICU", "INSULAR_HOSPITAL", "Nurse", true),
+                new Employee("emp-unassigned", "EMP-999", "Alex Demo Unassigned", "QA Testing", "CENTRAL_OFFICE", "Pending assignment", true)
         );
         employees.forEach(employeeRepository::save);
 
-        // 3. Asignaciones de horarios por periodo
-        assignmentRepository.save(new ScheduleAssignment("asn-101", "emp-oficina-01", officeSchedule.id(), yearStart, yearEnd, "Contrato indefinido jornada continua"));
-        assignmentRepository.save(new ScheduleAssignment("asn-102", "emp-oficina-02", officeSchedule.id(), yearStart, yearEnd, "Contrato indefinido jornada continua"));
-        assignmentRepository.save(new ScheduleAssignment("asn-201", "emp-rest-01", restaurantSchedule.id(), yearStart, yearEnd, "Turno partido restaurante"));
-        assignmentRepository.save(new ScheduleAssignment("asn-202", "emp-rest-02", restaurantSchedule.id(), yearStart, yearEnd, "Turno partido cocina"));
-        assignmentRepository.save(new ScheduleAssignment("asn-301", "emp-hosp-01", hospitalSchedule.id(), yearStart, yearEnd, "Cuadrante Urgencias 24/7"));
-        assignmentRepository.save(new ScheduleAssignment("asn-302", "emp-hosp-02", hospitalSchedule.id(), yearStart, yearEnd, "Cuadrante UCI 24/7"));
+        // 3. Period-based schedule assignments
+        assignmentRepository.save(new ScheduleAssignment("asn-101", "emp-office-01", officeSchedule.id(), yearStart, yearEnd, "Permanent contract continuous shift"));
+        assignmentRepository.save(new ScheduleAssignment("asn-102", "emp-office-02", officeSchedule.id(), yearStart, yearEnd, "Permanent contract continuous shift"));
+        assignmentRepository.save(new ScheduleAssignment("asn-201", "emp-rest-01", restaurantSchedule.id(), yearStart, yearEnd, "Restaurant split shift"));
+        assignmentRepository.save(new ScheduleAssignment("asn-202", "emp-rest-02", restaurantSchedule.id(), yearStart, yearEnd, "Kitchen split shift"));
+        assignmentRepository.save(new ScheduleAssignment("asn-301", "emp-hosp-01", hospitalSchedule.id(), yearStart, yearEnd, "Emergency 24/7 roster"));
+        assignmentRepository.save(new ScheduleAssignment("asn-302", "emp-hosp-02", hospitalSchedule.id(), yearStart, yearEnd, "ICU 24/7 roster"));
 
-        // 4. Calendario de festivos por centro de trabajo (Idea propia)
-        holidayRepository.save(new Holiday("hol-001", LocalDate.of(today.getYear(), 12, 8), "Inmaculada Concepción", Holiday.ALL_CENTERS));
-        holidayRepository.save(new Holiday("hol-002", LocalDate.of(today.getYear(), 12, 25), "Navidad", Holiday.ALL_CENTERS));
-        holidayRepository.save(new Holiday("hol-003", LocalDate.of(today.getYear(), 6, 24), "Fiesta Local Las Palmas", "OFICINA_CENTRAL"));
+        // 4. Holiday calendar per work center
+        holidayRepository.save(new Holiday("hol-001", LocalDate.of(today.getYear(), 12, 8), "National Winter Holiday", Holiday.ALL_CENTERS));
+        holidayRepository.save(new Holiday("hol-002", LocalDate.of(today.getYear(), 12, 25), "Christmas Day", Holiday.ALL_CENTERS));
+        holidayRepository.save(new Holiday("hol-003", LocalDate.of(today.getYear(), 6, 24), "Local City Holiday", "CENTRAL_OFFICE"));
 
-        // 5. Turnos especiales y guardias en Hospital
+        // 5. Special shifts and on-call guards at the Hospital
         shiftExceptionRepository.save(new ShiftException(
                 "exc-hosp-guard",
                 "emp-hosp-01",
                 yesterday,
                 ShiftExceptionType.GUARD_DUTY,
-                new TimeSlot("Guardia 24h Urgencias", LocalTime.of(8, 0), LocalTime.of(8, 0), true),
-                "Guardia presencial de 24h en Urgencias"
+                new TimeSlot("24h ER Guard", LocalTime.of(8, 0), LocalTime.of(8, 0), true),
+                "On-site 24h Emergency Room guard duty"
         ));
         shiftExceptionRepository.save(new ShiftException(
                 "exc-hosp-rest",
@@ -151,52 +152,52 @@ public class SampleDataSeeder {
                 today,
                 ShiftExceptionType.REST_COMPENSATION,
                 null,
-                "Saliente de guardia 24h"
+                "Post-guard 24h rest day"
         ));
         shiftExceptionRepository.save(new ShiftException(
                 "exc-hosp-night",
                 "emp-hosp-02",
                 yesterday,
                 ShiftExceptionType.SHIFT_OVERRIDE,
-                new TimeSlot("Turno Noche UCI", LocalTime.of(22, 0), LocalTime.of(8, 0), true),
-                "Turno nocturno rotatorio en UCI"
+                new TimeSlot("ICU Night Shift", LocalTime.of(22, 0), LocalTime.of(8, 0), true),
+                "Rotating ICU night shift"
         ));
 
-        // 6. Fichajes de ejemplo que demuestran los 3 tipos de horario e incidencias
-        // Oficina - Caso correcto último día laborable
-        seedClock("emp-oficina-01", ClockEventType.IN, lastOfficeWorkday.atTime(8, 2), ClockOrigin.KIOSK, "Entrada puntual oficina");
-        seedClock("emp-oficina-01", ClockEventType.OUT, lastOfficeWorkday.atTime(15, 4), ClockOrigin.KIOSK, "Salida jornada completa");
-        // Oficina - Retraso + salida anticipada último día laborable
-        seedClock("emp-oficina-02", ClockEventType.IN, lastOfficeWorkday.atTime(8, 25), ClockOrigin.WEB, "Retraso por tráfico");
-        seedClock("emp-oficina-02", ClockEventType.OUT, lastOfficeWorkday.atTime(14, 30), ClockOrigin.WEB, "Salida temprana cita médica");
+        // 6. Sample clock events illustrating all 3 schedule types and incidents
+        // Office - On-time case on last workday
+        seedClock("emp-office-01", ClockEventType.IN, lastOfficeWorkday.atTime(8, 2), ClockOrigin.KIOSK, "On-time office clock-in");
+        seedClock("emp-office-01", ClockEventType.OUT, lastOfficeWorkday.atTime(15, 4), ClockOrigin.KIOSK, "Full shift clock-out");
+        // Office - Late arrival + early departure on last workday
+        seedClock("emp-office-02", ClockEventType.IN, lastOfficeWorkday.atTime(8, 25), ClockOrigin.WEB, "Traffic delay");
+        seedClock("emp-office-02", ClockEventType.OUT, lastOfficeWorkday.atTime(14, 30), ClockOrigin.WEB, "Early departure for medical appointment");
 
-        // Restaurante - Horario partido completo ayer (2 tramos)
-        seedClock("emp-rest-01", ClockEventType.IN, yesterday.atTime(11, 1), ClockOrigin.TERMINAL, "Inicio servicio mediodía");
-        seedClock("emp-rest-01", ClockEventType.OUT, yesterday.atTime(15, 32), ClockOrigin.TERMINAL, "Fin servicio mediodía");
-        seedClock("emp-rest-01", ClockEventType.IN, yesterday.atTime(19, 3), ClockOrigin.TERMINAL, "Inicio servicio noche");
-        seedClock("emp-rest-01", ClockEventType.OUT, yesterday.atTime(23, 34), ClockOrigin.TERMINAL, "Cierre restaurante");
+        // Restaurant - Complete split shift yesterday (2 slots)
+        seedClock("emp-rest-01", ClockEventType.IN, yesterday.atTime(11, 1), ClockOrigin.TERMINAL, "Midday service start");
+        seedClock("emp-rest-01", ClockEventType.OUT, yesterday.atTime(15, 32), ClockOrigin.TERMINAL, "Midday service end");
+        seedClock("emp-rest-01", ClockEventType.IN, yesterday.atTime(19, 3), ClockOrigin.TERMINAL, "Evening service start");
+        seedClock("emp-rest-01", ClockEventType.OUT, yesterday.atTime(23, 34), ClockOrigin.TERMINAL, "Restaurant closing");
 
-        // Restaurante - Horario partido con retraso en turno tarde ayer
-        seedClock("emp-rest-02", ClockEventType.IN, yesterday.atTime(11, 0), ClockOrigin.TERMINAL, "Entrada mediodía");
-        seedClock("emp-rest-02", ClockEventType.OUT, yesterday.atTime(15, 30), ClockOrigin.TERMINAL, "Salida mediodía");
-        seedClock("emp-rest-02", ClockEventType.IN, yesterday.atTime(19, 24), ClockOrigin.TERMINAL, "Retraso en turno de noche");
-        seedClock("emp-rest-02", ClockEventType.OUT, yesterday.atTime(23, 30), ClockOrigin.TERMINAL, "Cierre cocina");
+        // Restaurant - Split shift with late arrival in evening slot yesterday
+        seedClock("emp-rest-02", ClockEventType.IN, yesterday.atTime(11, 0), ClockOrigin.TERMINAL, "Midday clock-in");
+        seedClock("emp-rest-02", ClockEventType.OUT, yesterday.atTime(15, 30), ClockOrigin.TERMINAL, "Midday clock-out");
+        seedClock("emp-rest-02", ClockEventType.IN, yesterday.atTime(19, 24), ClockOrigin.TERMINAL, "Late arrival for evening shift");
+        seedClock("emp-rest-02", ClockEventType.OUT, yesterday.atTime(23, 30), ClockOrigin.TERMINAL, "Kitchen closing");
 
-        // Hospital - Guardia 24h (ayer 08:00 -> hoy 08:02)
-        seedClock("emp-hosp-01", ClockEventType.IN, yesterday.atTime(8, 0), ClockOrigin.KIOSK, "Inicio guardia 24h Urgencias");
-        seedClock("emp-hosp-01", ClockEventType.OUT, today.atTime(8, 2), ClockOrigin.KIOSK, "Relevo guardia 24h");
+        // Hospital - 24h On-Call Guard (yesterday 08:00 -> today 08:02)
+        seedClock("emp-hosp-01", ClockEventType.IN, yesterday.atTime(8, 0), ClockOrigin.KIOSK, "24h ER guard duty start");
+        seedClock("emp-hosp-01", ClockEventType.OUT, today.atTime(8, 2), ClockOrigin.KIOSK, "24h guard duty handover");
 
-        // Hospital - Turno Noche cruzando medianoche (ayer 22:00 -> hoy 08:05)
-        seedClock("emp-hosp-02", ClockEventType.IN, yesterday.atTime(21, 58), ClockOrigin.KIOSK, "Inicio turno noche UCI");
-        seedClock("emp-hosp-02", ClockEventType.OUT, today.atTime(8, 5), ClockOrigin.KIOSK, "Fin turno noche UCI");
+        // Hospital - Night shift crossing midnight (yesterday 22:00 -> today 08:05)
+        seedClock("emp-hosp-02", ClockEventType.IN, yesterday.atTime(21, 58), ClockOrigin.KIOSK, "ICU night shift start");
+        seedClock("emp-hosp-02", ClockEventType.OUT, today.atTime(8, 5), ClockOrigin.KIOSK, "ICU night shift end");
 
-        // Hoy: fichajes en curso para ver tablero de presencia actual
-        seedClock("emp-oficina-01", ClockEventType.IN, today.atTime(8, 4), ClockOrigin.KIOSK, "Entrada jornada hoy");
-        seedClock("emp-oficina-02", ClockEventType.IN, today.atTime(8, 22), ClockOrigin.WEB, "Entrada tardía hoy");
-        seedClock("emp-rest-01", ClockEventType.IN, today.atTime(11, 2), ClockOrigin.TERMINAL, "Entrada mediodía hoy");
-        seedClock("emp-rest-01", ClockEventType.OUT, today.atTime(15, 30), ClockOrigin.TERMINAL, "Salida mediodía hoy");
+        // Today: ongoing clock events to populate the live presence board
+        seedClock("emp-office-01", ClockEventType.IN, today.atTime(8, 4), ClockOrigin.KIOSK, "Today's shift clock-in");
+        seedClock("emp-office-02", ClockEventType.IN, today.atTime(8, 22), ClockOrigin.WEB, "Today's late clock-in");
+        seedClock("emp-rest-01", ClockEventType.IN, today.atTime(11, 2), ClockOrigin.TERMINAL, "Today's midday clock-in");
+        seedClock("emp-rest-01", ClockEventType.OUT, today.atTime(15, 30), ClockOrigin.TERMINAL, "Today's midday clock-out");
 
-        // Fuerza la sincronización de incidencias del último día laborable, ayer y hoy
+        // Force incident synchronization for last workday, yesterday, and today
         queryAttendanceUseCase.getCurrentPresenceBoard(lastOfficeWorkday, lastOfficeWorkday.plusDays(1).atTime(12, 0));
         queryAttendanceUseCase.getCurrentPresenceBoard(yesterday, yesterday.plusDays(1).atTime(12, 0));
         queryAttendanceUseCase.getCurrentPresenceBoard(today, today.atTime(12, 0));
@@ -208,7 +209,7 @@ public class SampleDataSeeder {
                 "SEED_SAMPLE_DATA",
                 "SYSTEM",
                 "INITIAL",
-                "Cargados 3 horarios (corrido, partido, turnos/guardias), 7 personas de prueba, festivos y fichajes iniciales."
+                "Loaded 3 schedules (continuous, split, shifts/guards), 7 demo employees, holidays, and initial clock events."
         ));
     }
 

@@ -7,7 +7,7 @@ import software.ulpgc.presence.domain.model.DailyAttendanceSummary;
 import software.ulpgc.presence.domain.model.Employee;
 
 /**
- * Observador concreto que vuelca cada fichaje en el almacenamiento diario append-only.
+ * Concrete observer that writes every clock event to the daily append-only file store.
  */
 public class FileLogClockEventObserver implements ClockEventObserver {
 

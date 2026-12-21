@@ -37,7 +37,7 @@ public class SqliteAuditLogRepository implements AuditLogRepository {
             ps.executeUpdate();
             return entry;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error escribiendo registro de auditoría.", e);
+            throw new IllegalStateException("Error writing audit log entry.", e);
         }
     }
 
@@ -63,7 +63,7 @@ public class SqliteAuditLogRepository implements AuditLogRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error leyendo log de auditoría.", e);
+            throw new IllegalStateException("Error reading audit log.", e);
         }
     }
 }

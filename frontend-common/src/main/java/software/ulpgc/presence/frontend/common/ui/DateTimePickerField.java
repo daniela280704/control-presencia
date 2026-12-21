@@ -8,7 +8,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
 /**
- * Selector combinado de fecha (calendario emergente) + hora (panel visual de horas y minutos).
+ * Combined date (popup calendar) and time (visual hours and minutes panel) picker.
  */
 public class DateTimePickerField extends JPanel {
 

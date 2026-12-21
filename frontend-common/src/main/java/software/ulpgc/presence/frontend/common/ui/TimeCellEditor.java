@@ -6,11 +6,11 @@ import java.awt.*;
 import java.time.LocalTime;
 
 /**
- * Editor de celda de JTable para seleccionar horas (HH:mm) mediante TimePickerField.
+ * JTable cell editor for picking times (HH:mm) via TimePickerField.
  */
 public class TimeCellEditor extends AbstractCellEditor implements TableCellEditor {
 
-    private final TimePickerField picker = new TimePickerField(LocalTime.of(8, 0), UiTheme.ACCENT_HORARIOS);
+    private final TimePickerField picker = new TimePickerField(LocalTime.of(8, 0), UiTheme.ACCENT_SCHEDULES);
 
     @Override
     public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected, int row, int column) {

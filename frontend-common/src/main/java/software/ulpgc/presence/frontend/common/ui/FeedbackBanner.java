@@ -45,28 +45,28 @@ public class FeedbackBanner extends JPanel {
         } else {
             String raw = throwable != null && throwable.getMessage() != null && !throwable.getMessage().isBlank()
                     ? throwable.getMessage()
-                    : "Ha ocurrido un error inesperado. Inténtalo de nuevo.";
-            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), "No se pudo completar la acción.", cleanErrorDetails(raw));
+                    : "An unexpected error occurred. Please try again.";
+            applyStyle(UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5), "Action could not be completed.", cleanErrorDetails(raw));
         }
     }
 
     private static String friendlyErrorTitle(String errorCode) {
         if (errorCode == null) {
-            return "No se pudo completar la acción.";
+            return "Action could not be completed.";
         }
         return switch (errorCode) {
-            case "EMPLOYEE_NOT_FOUND" -> "Persona no encontrada.";
-            case "SCHEDULE_NOT_FOUND" -> "Horario no encontrado.";
-            case "RESOURCE_NOT_FOUND" -> "No se encontró el registro.";
-            case "SCHEDULE_NOT_ASSIGNED" -> "Sin horario asignado.";
-            case "DATE_OUT_OF_PERIOD" -> "Fecha fuera de periodo.";
-            case "DUPLICATE_CLOCK_EVENT" -> "Fichaje duplicado.";
-            case "INCOHERENT_CLOCK_EVENT" -> "No se puede registrar este fichaje.";
-            case "INVALID_DATA" -> "Revisa los datos introducidos.";
-            case "BACKEND_UNREACHABLE" -> "Sin conexión con el servidor.";
-            case "REQUEST_INTERRUPTED" -> "Operación interrumpida.";
-            case "DESERIALIZATION_ERROR", "SERIALIZATION_ERROR" -> "Error de comunicación.";
-            default -> "No se pudo completar la acción.";
+            case "EMPLOYEE_NOT_FOUND" -> "Employee not found.";
+            case "SCHEDULE_NOT_FOUND" -> "Schedule not found.";
+            case "RESOURCE_NOT_FOUND" -> "Record not found.";
+            case "SCHEDULE_NOT_ASSIGNED" -> "No schedule assigned.";
+            case "DATE_OUT_OF_PERIOD" -> "Date out of period.";
+            case "DUPLICATE_CLOCK_EVENT" -> "Duplicate clock event.";
+            case "INCOHERENT_CLOCK_EVENT" -> "Cannot record this clock event.";
+            case "INVALID_DATA" -> "Please check the entered data.";
+            case "BACKEND_UNREACHABLE" -> "Server unreachable.";
+            case "REQUEST_INTERRUPTED" -> "Operation interrupted.";
+            case "DESERIALIZATION_ERROR", "SERIALIZATION_ERROR" -> "Communication error.";
+            default -> "Action could not be completed.";
         };
     }
 
@@ -75,7 +75,7 @@ public class FeedbackBanner extends JPanel {
             return "";
         }
         String cleaned = raw.trim();
-        for (String prefix : new String[]{"Fichaje duplicado: ", "Fichaje incoherente: ", "Error interno inesperado: "}) {
+        for (String prefix : new String[]{"Duplicate clock event: ", "Incoherent clock event: ", "Unexpected internal error: "}) {
             if (cleaned.startsWith(prefix)) {
                 cleaned = cleaned.substring(prefix.length());
                 if (!cleaned.isEmpty()) {
@@ -135,7 +135,7 @@ public class FeedbackBanner extends JPanel {
             setBorderPainted(false);
             setFocusPainted(false);
             setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-            setToolTipText("Cerrar aviso");
+            setToolTipText("Dismiss notice");
             setPreferredSize(new Dimension(26, 26));
             setMinimumSize(new Dimension(26, 26));
             setMaximumSize(new Dimension(26, 26));

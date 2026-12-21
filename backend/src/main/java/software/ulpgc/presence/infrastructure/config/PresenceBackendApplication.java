@@ -9,8 +9,8 @@ import software.ulpgc.presence.infrastructure.adapter.out.persistence.file.Daily
 import software.ulpgc.presence.infrastructure.adapter.out.persistence.sqlite.*;
 
 /**
- * Composition Root que ensambla la arquitectura hexagonal:
- * adaptadores de salida -> casos de uso -> adaptadores de entrada HTTP.
+ * Composition Root that wires the hexagonal architecture:
+ * outbound adapters -> use cases -> HTTP inbound adapters.
  */
 public class PresenceBackendApplication {
 
@@ -28,7 +28,7 @@ public class PresenceBackendApplication {
     public PresenceBackendApplication(AppConfig config) {
         this.config = config;
 
-        // 1. Adaptadores de salida (Persistencia SQLite + Log de eventos diario)
+        // 1. Outbound adapters (SQLite persistence + Daily event log)
         SqliteConnectionProvider connectionProvider = new SqliteConnectionProvider(config.databasePath());
         new SqliteSchemaInitializer(connectionProvider).initialize();
 
@@ -42,11 +42,11 @@ public class PresenceBackendApplication {
         var auditLogRepository = new SqliteAuditLogRepository(connectionProvider);
         var fileEventStore = new DailyLogFileEventStore(config.eventLogDirectory());
 
-        // 2. Dominio (Reglas explícitas y calculador puro)
+        // 2. Domain (Explicit rules and pure calculator)
         var ruleRegistry = ScheduleRuleRegistry.withDefaultRules();
         var attendanceCalculator = new AttendanceCalculator(ruleRegistry);
 
-        // 3. Servicios de aplicación (Casos de uso)
+        // 3. Application services (Use cases)
         var queryAttendanceService = new QueryAttendanceService(
                 employeeRepository,
                 scheduleRepository,
@@ -59,11 +59,11 @@ public class PresenceBackendApplication {
         );
         this.queryAttendanceUseCase = queryAttendanceService;
 
-        // Patrón Observer: desacopla los suscriptores de eventos de fichaje (p. ej. log diario append-only)
+        // Observer pattern: decouples clock event subscribers (e.g. daily append-only log)
         var clockEventPublisher = new ClockEventPublisher();
         clockEventPublisher.subscribe(new FileLogClockEventObserver(fileEventStore));
 
-        // Patrón Decorator: añade trazabilidad de auditoría envolviendo el caso de uso principal (SRP)
+        // Decorator pattern: adds audit trail traceability wrapping the core use case (SRP)
         RegisterClockEventUseCase coreRegisterClockUseCase = new RegisterClockEventService(
                 employeeRepository,
                 assignmentRepository,
@@ -88,7 +88,7 @@ public class PresenceBackendApplication {
         this.manageHolidaysUseCase = new ManageHolidaysService(holidayRepository, auditLogRepository);
         this.queryAuditLogUseCase = new QueryAuditLogService(auditLogRepository);
 
-        // 4. Carga de datos de ejemplo si está habilitada y la BD está vacía
+        // 4. Seed sample data if enabled and the database is empty
         if (config.seedSampleData()) {
             new SampleDataSeeder(
                     employeeRepository,
@@ -102,7 +102,7 @@ public class PresenceBackendApplication {
             ).seedIfEmpty();
         }
 
-        // 5. Adaptadores de entrada HTTP (Controladores + Servidor)
+        // 5. HTTP inbound adapters (Controllers + Server)
         this.httpServer = new PresenceHttpServer(
                 new ClockController(registerClockEventUseCase, queryAttendanceUseCase),
                 new AttendanceQueryController(queryAttendanceUseCase),

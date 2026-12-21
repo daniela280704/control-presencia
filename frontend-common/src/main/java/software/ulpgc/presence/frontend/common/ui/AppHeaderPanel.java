@@ -10,7 +10,7 @@ import java.awt.*;
 
 public class AppHeaderPanel extends JPanel {
 
-    private final PillLabel healthPill = new PillLabel("● Conectando...");
+    private final PillLabel healthPill = new PillLabel("● Connecting...");
     private final String apiBaseUrl;
 
     public AppHeaderPanel(String badgeText, String title, String subtitle, String apiBaseUrl, Color accent, Runnable onRefresh) {
@@ -51,19 +51,19 @@ public class AppHeaderPanel extends JPanel {
     }
 
     public void setHealthPending() {
-        healthPill.setPill("● Conectando...", UiTheme.SURFACE_ALT, UiTheme.TEXT_MUTED, UiTheme.BORDER);
-        healthPill.setToolTipText("Conectando con " + apiBaseUrl);
+        healthPill.setPill("● Connecting...", UiTheme.SURFACE_ALT, UiTheme.TEXT_MUTED, UiTheme.BORDER);
+        healthPill.setToolTipText("Connecting to " + apiBaseUrl);
     }
 
     public void setHealthOnline(HealthStatus status) {
         String ver = status != null && status.version() != null ? status.version() : "OK";
-        healthPill.setPill("● Conectado", UiTheme.SUCCESS_BG, UiTheme.SUCCESS, new Color(0x86EFAC));
-        healthPill.setToolTipText("Servidor activo · v" + ver + " · " + apiBaseUrl);
+        healthPill.setPill("● Connected", UiTheme.SUCCESS_BG, UiTheme.SUCCESS, new Color(0x86EFAC));
+        healthPill.setToolTipText("Server active · v" + ver + " · " + apiBaseUrl);
     }
 
     public void setHealthOffline() {
-        healthPill.setPill("● Sin conexión", UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5));
-        healthPill.setToolTipText("No se pudo conectar con " + apiBaseUrl);
+        healthPill.setPill("● Offline", UiTheme.DANGER_BG, UiTheme.DANGER, new Color(0xFCA5A5));
+        healthPill.setToolTipText("Unable to connect to " + apiBaseUrl);
     }
 
     private static final class BrandBadge extends JComponent {

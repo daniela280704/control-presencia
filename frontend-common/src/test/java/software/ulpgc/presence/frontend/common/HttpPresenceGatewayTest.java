@@ -30,7 +30,7 @@ class HttpPresenceGatewayTest {
         mockServer = HttpServer.create(new InetSocketAddress(0), 0);
         mockServer.createContext("/api/health", exchange -> {
             byte[] body = """
-                    {"status":"UP","service":"control-presencia","version":"2.0.0","timestamp":"2026-12-09T10:00:00Z"}
+                    {"status":"UP","service":"presence-control","version":"2.0.0","timestamp":"2026-12-09T10:00:00Z"}
                     """.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
             exchange.sendResponseHeaders(200, body.length);
@@ -40,7 +40,7 @@ class HttpPresenceGatewayTest {
         });
         mockServer.createContext("/api/clock-events", exchange -> {
             byte[] body = """
-                    {"status":404,"errorCode":"EMPLOYEE_NOT_FOUND","message":"Persona no encontrada","path":"/api/clock-events","timestamp":"2026-12-09T10:00:00Z"}
+                    {"status":404,"errorCode":"EMPLOYEE_NOT_FOUND","message":"Employee not found","path":"/api/clock-events","timestamp":"2026-12-09T10:00:00Z"}
                     """.getBytes(StandardCharsets.UTF_8);
             exchange.getResponseHeaders().add("Content-Type", "application/json; charset=UTF-8");
             exchange.sendResponseHeaders(404, body.length);
@@ -70,11 +70,11 @@ class HttpPresenceGatewayTest {
     @Test
     void errorResponse_mapsToApiContractExceptionWithErrorCode() {
         ApiContractException ex = assertThrows(ApiContractException.class, () ->
-                gateway.registerClockEvent(new RegisterClockPayload("emp-inexistente", "IN", null, "KIOSK", "")));
+                gateway.registerClockEvent(new RegisterClockPayload("emp-missing", "IN", null, "KIOSK", "")));
 
         assertEquals(404, ex.status());
         assertEquals("EMPLOYEE_NOT_FOUND", ex.errorCode());
-        assertEquals("Persona no encontrada", ex.getMessage());
+        assertEquals("Employee not found", ex.getMessage());
     }
 
     @Test

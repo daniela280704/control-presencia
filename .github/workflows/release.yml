@@ -35,9 +35,9 @@ jobs:
             presence-core/target/presence-core-*.jar \
             backend/target/backend-*.jar \
             frontend-common/target/frontend-common-*.jar \
-            frontend-fichaje/target/frontend-fichaje-*.jar \
-            frontend-consulta/target/frontend-consulta-*.jar \
-            frontend-horarios/target/frontend-horarios-*.jar \
+            frontend-clocking/target/frontend-clocking-*.jar \
+            frontend-monitoring/target/frontend-monitoring-*.jar \
+            frontend-schedules/target/frontend-schedules-*.jar \
             frontend-app/target/frontend-app-*.jar \
-            --title "Control de Presencia ${TAG}" \
+            --title "Presence Control ${TAG}" \
             --generate-notes

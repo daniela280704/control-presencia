@@ -14,13 +14,13 @@ public record Holiday(
 
     public Holiday {
         if (id == null || id.isBlank()) {
-            throw new InvalidDataException("El identificador del festivo es obligatorio.");
+            throw new InvalidDataException("Holiday ID is required.");
         }
         if (date == null) {
-            throw new InvalidDataException("La fecha del festivo es obligatoria.");
+            throw new InvalidDataException("Holiday date is required.");
         }
         if (name == null || name.isBlank()) {
-            throw new InvalidDataException("El nombre del festivo es obligatorio.");
+            throw new InvalidDataException("Holiday name is required.");
         }
         workCenter = (workCenter == null || workCenter.isBlank()) ? ALL_CENTERS : workCenter.trim();
     }

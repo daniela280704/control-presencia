@@ -3,8 +3,8 @@ package software.ulpgc.presence.frontend.common.ui;
 import java.awt.*;
 
 /**
- * FlowLayout responsivo que recalcula su altura preferida al hacer salto de línea
- * cuando el ancho disponible se reduce, evitando que los controles queden recortados.
+ * Responsive FlowLayout that recalculates its preferred height when wrapping lines
+ * as available width shrinks, preventing controls from being clipped.
  */
 public class WrapLayout extends FlowLayout {
 

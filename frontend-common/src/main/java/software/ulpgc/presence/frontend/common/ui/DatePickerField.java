@@ -13,12 +13,12 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Selector visual de fecha con calendario mensual emergente (sin dependencias externas).
+ * Visual date picker with a popup monthly calendar (no external dependencies).
  */
 public class DatePickerField extends JPanel {
 
-    private static final Locale ES = new Locale("es", "ES");
-    private static final String[] WEEKDAYS = {"L", "M", "X", "J", "V", "S", "D"};
+    private static final Locale EN = Locale.ENGLISH;
+    private static final String[] WEEKDAYS = {"Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"};
 
     private final JTextField textField = new JTextField(11);
     private final JButton openBtn = UiTheme.outlineButton("");
@@ -31,7 +31,7 @@ public class DatePickerField extends JPanel {
     public DatePickerField(LocalDate initialDate, boolean optional, Color accent) {
         super(new BorderLayout(4, 0));
         this.optional = optional;
-        this.accent = accent != null ? accent : UiTheme.ACCENT_CONSULTA;
+        this.accent = accent != null ? accent : UiTheme.ACCENT_MONITORING;
         setOpaque(false);
 
         textField.setFont(UiTheme.FONT_MONO);
@@ -41,11 +41,11 @@ public class DatePickerField extends JPanel {
         textField.setBackground(Color.WHITE);
         textField.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
         if (optional) {
-            textField.putClientProperty("JTextField.placeholderText", "Sin filtro");
+            textField.putClientProperty("JTextField.placeholderText", "No filter");
         }
 
         openBtn.setIcon(new CalendarIcon());
-        openBtn.setToolTipText("Seleccionar fecha en calendario");
+        openBtn.setToolTipText("Select date");
         openBtn.setMargin(new Insets(4, 8, 4, 8));
         openBtn.setPreferredSize(new Dimension(34, 28));
 
@@ -141,7 +141,7 @@ public class DatePickerField extends JPanel {
 
         Runnable rebuildGrid = () -> {
             YearMonth ym = viewing[0];
-            String monthName = ym.getMonth().getDisplayName(TextStyle.FULL, ES);
+            String monthName = ym.getMonth().getDisplayName(TextStyle.FULL, EN);
             monthName = Character.toUpperCase(monthName.charAt(0)) + monthName.substring(1);
             monthLabel.setText(monthName + " " + ym.getYear());
 
@@ -217,7 +217,7 @@ public class DatePickerField extends JPanel {
 
         JPanel footer = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
         footer.setOpaque(false);
-        JButton todayBtn = UiTheme.outlineButton("Hoy");
+        JButton todayBtn = UiTheme.outlineButton("Today");
         todayBtn.setMargin(new Insets(3, 10, 3, 10));
         todayBtn.addActionListener(e -> {
             setDate(LocalDate.now());
@@ -226,7 +226,7 @@ public class DatePickerField extends JPanel {
         footer.add(todayBtn);
 
         if (optional) {
-            JButton clearBtn = UiTheme.outlineButton("Limpiar");
+            JButton clearBtn = UiTheme.outlineButton("Clear");
             clearBtn.setMargin(new Insets(3, 10, 3, 10));
             clearBtn.addActionListener(e -> {
                 setDate(null);
@@ -254,7 +254,7 @@ public class DatePickerField extends JPanel {
     }
 
     /**
-     * Icono vectorial de calendario dibujado con Graphics2D para evitar glifos Unicode faltantes.
+     * Vector calendar icon drawn with Graphics2D to avoid missing Unicode glyphs.
      */
     private static final class CalendarIcon implements Icon {
         @Override
@@ -274,13 +274,13 @@ public class DatePickerField extends JPanel {
             Color fg = c.isEnabled() ? UiTheme.TEXT : UiTheme.TEXT_MUTED;
             g2.setColor(fg);
             g2.setStroke(new BasicStroke(1.3f));
-            // Marco exterior del calendario
+            // Outer calendar frame
             g2.drawRoundRect(x + 1, y + 3, 11, 10, 2, 2);
-            // Barra superior y anillas
+            // Top bar and binding rings
             g2.drawLine(x + 1, y + 6, x + 12, y + 6);
             g2.drawLine(x + 4, y + 1, x + 4, y + 4);
             g2.drawLine(x + 9, y + 1, x + 9, y + 4);
-            // Pequeños cuadros de días
+            // Day grid dots
             g2.fillRect(x + 3, y + 8, 2, 2);
             g2.fillRect(x + 6, y + 8, 2, 2);
             g2.fillRect(x + 9, y + 8, 2, 2);

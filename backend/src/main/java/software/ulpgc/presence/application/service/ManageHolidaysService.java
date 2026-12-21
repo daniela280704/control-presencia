@@ -35,7 +35,7 @@ public class ManageHolidaysService implements ManageHolidaysUseCase {
                 "CREATE_HOLIDAY",
                 "HOLIDAY",
                 saved.id(),
-                "Añadido festivo '" + saved.name() + "' (" + saved.date() + ") para centro " + saved.workCenter()
+                "Added holiday '" + saved.name() + "' (" + saved.date() + ") for work center " + saved.workCenter()
         );
         return saved;
     }
@@ -49,7 +49,7 @@ public class ManageHolidaysService implements ManageHolidaysUseCase {
     public void deleteHoliday(String holidayId, String actor) {
         boolean deleted = holidayRepository.deleteById(holidayId);
         if (!deleted) {
-            throw new ResourceNotFoundException("No existe ningún festivo con identificador: " + holidayId);
+            throw new ResourceNotFoundException("No holiday found with ID: " + holidayId);
         }
         AuditRecorder.record(
                 auditLogRepository,
@@ -57,7 +57,7 @@ public class ManageHolidaysService implements ManageHolidaysUseCase {
                 "DELETE_HOLIDAY",
                 "HOLIDAY",
                 holidayId,
-                "Eliminado festivo " + holidayId
+                "Deleted holiday " + holidayId
         );
     }
 }

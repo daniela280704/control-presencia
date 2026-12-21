@@ -17,16 +17,16 @@ public record ClockEvent(
 ) {
     public ClockEvent {
         if (id == null || id.isBlank()) {
-            throw new InvalidDataException("El identificador del fichaje es obligatorio.");
+            throw new InvalidDataException("Clock event ID is required.");
         }
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador del empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         if (timestamp == null) {
-            throw new InvalidDataException("La fecha y hora del fichaje son obligatorias.");
+            throw new InvalidDataException("Clock event timestamp is required.");
         }
         if (type == null) {
-            throw new InvalidDataException("El tipo de evento (IN/OUT) es obligatorio.");
+            throw new InvalidDataException("Clock event type (IN/OUT) is required.");
         }
         if (origin == null) {
             origin = ClockOrigin.WEB;

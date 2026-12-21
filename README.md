@@ -1,217 +1,217 @@
-# Control de Presencia
+# Presence Control
 
-[![CI - Control de Presencia](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml/badge.svg)](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml)
+[![CI - Presence Control](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml/badge.svg)](https://github.com/daniela280704/control-presencia/actions/workflows/ci.yml)
 
-**Proyecto extraordinario — Ingeniería del Software II (EII · ULPGC)**  
-Sistema completo de control de presencia **100 % Java 17 (proyecto multi-módulo Maven)** con **dominio puro**, **backend en Arquitectura Hexagonal (Javalin + SQLite + registro append-only diario)** y **tres aplicaciones frontend independientes de escritorio (Java Swing + FlatLaf)** comunicadas exclusivamente mediante un contrato explícito **HTTP + JSON**.
-
----
-
-## 1. Objetivo de la entrega
-
-El objetivo de este proyecto es diseñar, implementar y verificar un sistema de control de presencia capaz de:
-
-1. **Registrar asistencia** (entradas y salidas) de forma trazable, auditable y validada contra reglas de coherencia.
-2. **Modelar y administrar distintos tipos de horario** sin mezclar la lógica de negocio con controladores HTTP ni clases de persistencia:
-   - **Horario corrido** de oficina (jornada continua de un tramo).
-   - **Horario partido** de tienda o restaurante (dos o más tramos diarios con pausa intermedia no computable).
-   - **Turnos rotatorios y guardias** de cobertura continua como un hospital (turnos de mañana, tarde, noche que cruzan medianoche y guardias de 24 horas con recomendación de descanso post-guardia).
-   - **Excepciones** (permisos, cambios de turno, salientes de guardia) y **calendario de festivos por centro de trabajo**.
-3. **Consultar cumplimiento horario e incidencias** por persona, día o periodo: presencia actual, horas esperadas frente a trabajadas, desviaciones, retrasos, salidas anticipadas, salidas pendientes, ausencias e historial completo de auditoría.
+**Extraordinary Project — Software Engineering II (EII · ULPGC)**  
+A complete **100% Java 17 multi-module Maven** attendance and presence control system featuring a **pure domain core**, a **Hexagonal Architecture backend (Javalin + SQLite + daily append-only event log)**, **three independent desktop frontend applications (Java Swing + FlatLaf)**, and a **unified desktop shell** communicating exclusively through an explicit **HTTP + JSON** contract.
 
 ---
 
-## 2. Dependencias y requisitos técnicos
+## 1. Project Goal
 
-Todo el sistema requiere únicamente **JDK 17+** y **Maven 3.9+** (o IntelliJ IDEA con Maven embebido), sin dependencias de Node.js ni navegadores externos:
+The goal of this project is to design, implement, and verify an attendance and presence control system capable of:
 
-| Componente | Tecnología / Versión | Propósito |
+1. **Recording attendance** (clock-ins and clock-outs) in a traceable, auditable way validated against domain coherence rules.
+2. **Modeling and managing different schedule types** without mixing business rules with HTTP controllers or persistence classes:
+   - **Continuous office schedule** (single uninterrupted daily time slot).
+   - **Split schedule** for retail or restaurants (two or more daily non-overlapping slots with an unpaid midday break).
+   - **Rotating shifts and on-call guards** for 24/7 coverage such as hospitals (morning, afternoon, overnight shifts crossing midnight, and 24-hour on-call guards with post-guard rest recommendations).
+   - **Shift exceptions** (excused leaves, shift overrides, post-guard rest compensation) and a **work-center holiday calendar**.
+3. **Monitoring schedule compliance and incidents** by employee, date, or date range: current presence board, expected vs. worked hours, deviations, late arrivals, early departures, missing clock-outs, absences, and full audit history.
+
+---
+
+## 2. Dependencies and Technical Requirements
+
+The entire system requires only **JDK 17+** and **Maven 3.9+** (or IntelliJ IDEA with bundled Maven), with zero Node.js or external browser dependencies:
+
+| Component | Technology / Version | Purpose |
 | --- | --- | --- |
-| **JDK** | **Java 17+** (probado con OpenJDK 17.0.21 y 27) | Lenguaje y runtime de backend y frontends |
-| **Gestor de proyecto** | **Apache Maven 3.9+** (multi-módulo) | Compilación, aislamiento de módulos, ejecución y tests |
-| **Servidor HTTP (backend)** | `io.javalin:javalin:6.3.0` | Adaptador de entrada REST |
-| **JSON** | `jackson-databind` + `jackson-datatype-jsr310` `2.18.1` | Serialización ISO-8601 del contrato HTTP + JSON |
-| **Persistencia relacional** | `org.xerial:sqlite-jdbc:3.47.1.0` | Adaptador de salida SQLite portable sin servidor externo |
-| **Logging** | `org.slf4j:slf4j-simple:2.0.16` | Trazas del servidor backend |
-| **Interfaz gráfica (3 frontends)** | **Java Swing (`javax.swing`) + `com.formdev:flatlaf:3.5.4`** | Look & Feel moderno en las 3 apps independientes |
-| **Cliente HTTP (frontends)** | **`java.net.http.HttpClient`** (estándar Java 17) | Adaptador sustituible `HttpPresenceGateway` |
-| **Pruebas automatizadas** | `org.junit.jupiter:junit-jupiter:5.11.3` | Pruebas unitarias, patrones, contrato HTTP y persistencia |
+| **JDK** | **Java 17+** (tested with OpenJDK 17.0.21 & 27) | Language and runtime for backend and frontends |
+| **Build Tool** | **Apache Maven 3.9+** (multi-module) | Compilation, module isolation, execution, and tests |
+| **HTTP Server (backend)** | `io.javalin:javalin:6.3.0` | REST driving adapter |
+| **JSON** | `jackson-databind` + `jackson-datatype-jsr310` `2.18.1` | ISO-8601 serialization for the HTTP + JSON contract |
+| **Relational Persistence** | `org.xerial:sqlite-jdbc:3.47.1.0` | Portable SQLite driven adapter with zero external DB server |
+| **Logging** | `org.slf4j:slf4j-simple:2.0.16` | Backend server logging |
+| **Desktop UI (frontends)** | **Java Swing (`javax.swing`) + `com.formdev:flatlaf:3.5.4`** | Modern Look & Feel across all desktop modules |
+| **HTTP Client (frontends)** | **`java.net.http.HttpClient`** (standard Java 17) | Replaceable `HttpPresenceGateway` adapter |
+| **Automated Tests** | `org.junit.jupiter:junit-jupiter:5.11.3` | Unit, design-pattern, HTTP contract, and restart persistence tests |
 
 ---
 
-## 3. Cómo compilar y ejecutar
+## 3. How to Build and Run
 
-### 3.1. Compilar, ejecutar todas las pruebas e instalar módulos locales
+### 3.1. Compile, run all tests, and install local modules
 
-Desde la raíz del repositorio `control-presencia/`:
+From the repository root `control-presencia/`:
 
 ```bash
 mvn clean install
 ```
 
-Para ejecutar únicamente las pruebas sin instalar:
+To compile and run all tests without installing artifacts locally:
 
 ```bash
 mvn clean verify
 ```
 
-### 3.2. Arrancar el backend independiente (Puerto `8080`)
+### 3.2. Start the standalone backend (Port `8080`)
 
-Desde terminal:
+From a terminal:
 
 ```bash
 mvn -pl backend exec:java
 ```
 
-O en **IntelliJ IDEA**: abre `control-presencia/pom.xml` como proyecto Maven y pulsa ▶ *Run* en `backend/.../ApplicationMain.java`.
+Or in **IntelliJ IDEA**: open `control-presencia/pom.xml` as a Maven project and click ▶ *Run* on `backend/.../ApplicationMain.java`.
 
-Al arrancar, el backend:
-- Inicializa automáticamente el esquema SQLite en `data/control-presencia.db`.
-- Crea el directorio de logs append-only de fichajes en `data/events/YYYY/YYYYMMDD.log`.
-- Si la base de datos está vacía (`CONTROL_PRESENCIA_SEED=true`), carga **datos iniciales ficticios** (sin datos personales reales): 3 horarios (Oficina corrido, Restaurante partido, Hospital turnos/guardias), 7 empleados de prueba (incluido `emp-sin-horario` para pruebas de error), festivos, guardias/turnos nocturnos y fichajes de ejemplo.
-- Expone el endpoint de salud en `http://localhost:8080/api/health`.
+On startup, the backend:
+- Automatically initializes the SQLite schema at `data/presence-control.db`.
+- Creates the daily append-only clock-event log directory at `data/events/YYYY/YYYYMMDD.log`.
+- When the database is empty (`PRESENCE_CONTROL_SEED=true`), seeds **fictional sample data** (no real personal data): 3 schedules (Office continuous, Restaurant split, Hospital shifts/guards), 7 demo employees (including `emp-unassigned` for contract error testing), holidays, on-call guards/night shifts, and sample clock events.
+- Exposes the health endpoint at `http://localhost:8080/api/health`.
 
-### 3.3. Arrancar el frontend (ventana unificada o 3 aplicaciones independientes)
+### 3.3. Start the frontend (Unified Shell or 3 Standalone Apps)
 
-El proyecto ofrece **dos modos de ejecución** sobre los mismos 3 módulos desacoplados (Java Swing + FlatLaf):
+The project provides **two launch modes** over the exact same 3 decoupled Swing + FlatLaf modules:
 
-**Opción A — Aplicación unificada con los 3 módulos en una sola ventana (recomendada para demo y uso diario):**
+**Option A — Unified desktop application combining all 3 modules in one window (recommended for daily use and demos):**
 
 ```bash
-# Terminal 2 — Ventana unificada con los 3 módulos (Registro, Consulta y Horarios)
+# Terminal 2 — Unified desktop window (Clocking, Monitoring, and Schedules)
 mvn -pl frontend-app exec:java
 ```
 
-O en **IntelliJ IDEA**: pulsa ▶ *Run* en `frontend-app/.../PresenceDesktopMain.java`.
+Or in **IntelliJ IDEA**: click ▶ *Run* on `frontend-app/.../PresenceDesktopMain.java`.
 
-**Opción B — Ejecutar cada módulo frontend en su propia ventana independiente:**
+**Option B — Run each frontend module as an independent standalone window:**
 
 ```bash
-# Terminal 2 — App 1: Registro de Asistencia (Kiosko de fichaje)
-mvn -pl frontend-fichaje exec:java
+# Terminal 2 — App 1: Attendance Clocking Terminal
+mvn -pl frontend-clocking exec:java
 
-# Terminal 3 — App 2: Consulta de Presencia, Periodos, Incidencias y Auditoría
-mvn -pl frontend-consulta exec:java
+# Terminal 3 — App 2: Presence Monitoring, Periods, Incidents & Audit
+mvn -pl frontend-monitoring exec:java
 
-# Terminal 4 — App 3: Definición de Horarios, Asignaciones, Guardias y Festivos
-mvn -pl frontend-horarios exec:java
+# Terminal 4 — App 3: Schedules, Assignments, Guards & Holidays
+mvn -pl frontend-schedules exec:java
 ```
 
-| Módulo Frontend | Clase Principal | Responsabilidad |
+| Frontend Module | Main Class | Responsibility |
 | --- | --- | --- |
-| **`frontend-app`** | `PresenceDesktopMain` | Contenedor unificado con menú lateral izquierdo desplegable (3 módulos y sus submódulos en acordeón) y sincronización automática en vivo |
-| **`frontend-fichaje`** | `FichajeMain` | Terminal de fichaje (Entrada / Salida), reloj en vivo, selectores visuales de fecha y hora manual, estado actual con regla aplicada e historial de fichajes |
-| **`frontend-consulta`** | `ConsultaMain` | Tablero de presencia diaria con KPIs, informe por persona y periodo con exportación CSV/JSON, gestión de incidencias (filtros + Justificar + Resolver) y auditoría |
-| **`frontend-horarios`** | `HorariosMain` | Creación, edición (`PUT`) y eliminación (`DELETE`) de horarios (corrido, partido, turnos/guardias) con vistas separadas, empleados/asignaciones, guardias/excepciones y festivos |
+| **`frontend-app`** | `PresenceDesktopMain` | Unified desktop shell with collapsible left accordion sidebar (3 modules and their submodules) and automatic live sync |
+| **`frontend-clocking`** | `ClockingMain` | Attendance clocking terminal (Clock In / Clock Out), live digital clock, visual manual date/time pickers, current status with applied rule, and clock event history |
+| **`frontend-monitoring`** | `MonitoringMain` | Daily presence board with KPIs, person & period report with CSV/JSON export, auditable incident management (filters + Justify + Resolve), and audit trail |
+| **`frontend-schedules`** | `SchedulesMain` | Full CRUD (`POST`/`GET`/`PUT`/`DELETE`) for schedules (continuous, split, shifts/guards) with separated list/form views, employees & assignments, guards/exceptions, and holidays |
 
-### 3.4. Configuración parametrizable (sin rutas absolutas)
+### 3.4. Configurable Parameters (No Hardcoded Absolute Paths)
 
-Todos los puertos, rutas y URLs admiten parámetros CLI, variables de entorno o propiedades JVM (`-D...`), con valores por defecto relativos y portables:
+All ports, paths, and URLs accept CLI flags, environment variables, or JVM system properties (`-D...`), with portable relative defaults:
 
-| Parámetro CLI | Variable de entorno / `-D` | Valor por defecto | Descripción |
+| CLI Flag | Environment Variable / `-D` | Default Value | Description |
 | --- | --- | --- | --- |
-| `--port=8080` | `CONTROL_PRESENCIA_PORT` / `PORT` | `8080` | Puerto HTTP del backend REST |
-| `--db=data/control-presencia.db` | `CONTROL_PRESENCIA_DB` | `data/control-presencia.db` | Ruta relativa del fichero SQLite |
-| `--log-dir=data/events` | `CONTROL_PRESENCIA_EVENT_LOG_DIR` | `data/events` | Directorio para logs diarios append-only |
-| `--seed=true` | `CONTROL_PRESENCIA_SEED` | `true` | Carga inicial idempotente de datos de prueba |
-| `--server=http://localhost:8080` | `CONTROL_PRESENCIA_API_URL` | `http://localhost:8080/api` | URL del backend para cualquier frontend |
+| `--port=8080` | `PRESENCE_CONTROL_PORT` / `PORT` | `8080` | REST backend HTTP port |
+| `--db=data/presence-control.db` | `PRESENCE_CONTROL_DB` | `data/presence-control.db` | Relative path to the SQLite database file |
+| `--log-dir=data/events` | `PRESENCE_CONTROL_EVENT_LOG_DIR` | `data/events` | Directory for daily append-only event logs |
+| `--seed=true` | `PRESENCE_CONTROL_SEED` | `true` | Idempotent initial sample data seeding |
+| `--server=http://localhost:8080` | `PRESENCE_CONTROL_API_URL` | `http://localhost:8080/api` | Backend base URL for any frontend |
 
-Ejemplo arrancando en puerto `9090`:
+Example running on port `9090`:
 
 ```bash
 mvn -pl backend exec:java -Dexec.args="--port=9090"
-mvn -pl frontend-fichaje exec:java -Dexec.args="--server=http://localhost:9090"
+mvn -pl frontend-app exec:java -Dexec.args="--server=http://localhost:9090"
 ```
 
 ---
 
-## 4. Estructura del repositorio y módulos Maven
+## 4. Repository Structure and Maven Modules
 
-La separación en **7 módulos Maven** garantiza en tiempo de compilación que el dominio es 100 % puro y que ningún frontend puede acceder al backend ni a SQLite:
+Splitting the system into **7 Maven modules** enforces at compile time that the domain is 100% pure Java and that no frontend can access the backend implementation or SQLite directly:
 
 ```text
 control-presencia/
 ├── .github/
 │   └── workflows/
-│       ├── ci.yml                              # CI: build multi-módulo, tests JUnit 5 y guardia hexagonal
-│       └── release.yml                         # CD: publicación automática de GitHub Release en tags v*.*.*
-├── pom.xml                                     # POM padre multi-módulo (Java 17)
+│       ├── ci.yml                              # CI: multi-module build, JUnit 5 tests & hexagonal boundary guard
+│       └── release.yml                         # CD: automated GitHub Release publishing on v*.*.* tags
+├── pom.xml                                     # Parent multi-module POM (Java 17)
 ├── .gitignore
 ├── README.md
 ├── docs/
-│   └── screenshots/                            # Capturas obligatorias de las 3 apps Swing + incidencias
-├── presence-core/                              # Módulo 1: Dominio 100% Java puro (0 dependencias externas)
+│   └── screenshots/                            # Required screenshots of the desktop apps & incidents view
+├── presence-core/                              # Module 1: 100% pure Java domain (0 external dependencies)
 │   └── src/
 │       ├── main/java/software/ulpgc/presence/domain/
 │       │   ├── model/                          # Employee, Schedule, TimeSlot, ScheduleAssignment, ShiftException, Holiday, ClockEvent, Incident, DailyAttendanceSummary, PeriodAttendanceReport, AuditEntry
 │       │   ├── rule/                           # ScheduleEvaluationRule, ContinuousScheduleRule, SplitScheduleRule, ShiftGuardScheduleRule, ScheduleRuleRegistry
 │       │   ├── service/                        # AttendanceCalculator
-│       │   └── exception/                      # DomainException, ErrorCode y excepciones específicas
+│       │   └── exception/                      # DomainException, ErrorCode & domain-specific exceptions
 │       └── test/java/software/ulpgc/presence/domain/
 │           └── ScheduleRulesDomainTest.java
-├── backend/                                    # Módulo 2: Backend Hexagonal (API REST + SQLite + Log diario)
+├── backend/                                    # Module 2: Hexagonal Backend (REST API + SQLite + Daily Log)
 │   └── src/
 │       ├── main/java/software/ulpgc/presence/
 │       │   ├── application/
-│       │   │   ├── port/in/                    # 7 puertos de entrada (casos de uso)
-│       │   │   ├── port/out/                   # Repositorios, TrackingEventFileStore y ClockEventObserver
-│       │   │   └── service/                    # Servicios de casos de uso, AuditRecorder, AuditingRegisterClockEventDecorator, ClockEventPublisher, FileLogClockEventObserver
+│       │   │   ├── port/in/                    # 7 driving ports (use cases)
+│       │   │   ├── port/out/                   # Repositories, TrackingEventFileStore & ClockEventObserver
+│       │   │   └── service/                    # Use-case services, AuditRecorder, AuditingRegisterClockEventDecorator, ClockEventPublisher, FileLogClockEventObserver
 │       │   └── infrastructure/
-│       │       ├── adapter/in/http/            # PresenceHttpServer, 7 Controllers y DTOs JSON
+│       │       ├── adapter/in/http/            # PresenceHttpServer, 7 Controllers & JSON DTOs
 │       │       ├── adapter/out/persistence/
-│       │       │   ├── sqlite/                 # SqliteConnectionProvider, SqliteSchemaInitializer y repositorios SQLite
-│       │       │   └── file/                   # DailyLogFileEventStore (ficheros diarios append-only)
+│       │       │   ├── sqlite/                 # SqliteConnectionProvider, SqliteSchemaInitializer & SQLite repositories
+│       │       │   └── file/                   # DailyLogFileEventStore (daily append-only log files)
 │       │       └── config/                     # AppConfig, SampleDataSeeder, PresenceBackendApplication, ApplicationMain
 │       └── test/java/software/ulpgc/presence/
 │           ├── application/DesignPatternsUnitTest.java
 │           └── integration/
 │               ├── PersistenceRestartIntegrationTest.java
 │               └── HttpApiContractIntegrationTest.java
-├── frontend-common/                            # Módulo 3: Puerto sustituible, HttpPresenceGateway, Command y UI Kit FlatLaf
+├── frontend-common/                            # Module 3: Replaceable port, HttpPresenceGateway, Command & FlatLaf UI Kit
 │   └── src/
 │       ├── main/java/software/ulpgc/presence/frontend/common/
 │       │   ├── port/                           # PresenceGateway, GatewayPayloads, ApiContractException
 │       │   ├── adapter/http/                   # HttpPresenceGateway (java.net.http.HttpClient + Jackson)
-│       │   ├── command/                        # Command, CommandBus (Patrón Command + SwingWorker)
+│       │   ├── command/                        # Command, CommandBus (Command pattern + SwingWorker)
 │       │   ├── config/                         # FrontendConfig (--server=...)
 │       │   └── ui/                             # UiTheme, UiFormatters, AppHeaderPanel, FeedbackBanner, BadgeTableCellRenderer, PresenceModuleView, DatePickerField, TimePickerField, DateTimePickerField, TimeCellEditor, ResponsiveTable, WrapLayout
 │       └── test/java/software/ulpgc/presence/frontend/common/
 │           └── HttpPresenceGatewayTest.java
-├── frontend-fichaje/                           # Módulo 4 (App 1): FichajeMain + FichajeFrame (standalone o embebible)
-├── frontend-consulta/                          # Módulo 5 (App 2): ConsultaMain + ConsultaFrame (standalone o embebible)
-├── frontend-horarios/                          # Módulo 6 (App 3): HorariosMain + HorariosFrame (standalone o embebible)
-└── frontend-app/                               # Módulo 7 (App Unificada): PresenceDesktopMain + PresenceDesktopFrame (reúne los 3 módulos)
+├── frontend-clocking/                          # Module 4 (App 1): ClockingMain + ClockingFrame (standalone or embeddable)
+├── frontend-monitoring/                        # Module 5 (App 2): MonitoringMain + MonitoringFrame (standalone or embeddable)
+├── frontend-schedules/                         # Module 6 (App 3): SchedulesMain + SchedulesFrame (standalone or embeddable)
+└── frontend-app/                               # Module 7 (Unified Shell): PresenceDesktopMain + PresenceDesktopFrame (hosts all 3 modules)
 ```
 
 ---
 
-## 5. Arquitectura de sistemas
+## 5. System Architecture
 
-El sistema desacopla completamente presentación, comunicación, lógica de negocio y persistencia. **Ningún frontend depende del módulo `backend` ni de `sqlite-jdbc`**; toda interacción atraviesa el puerto sustituible `PresenceGateway` y su adaptador `HttpPresenceGateway` sobre HTTP + JSON.
+The system cleanly decouples presentation, communication, business logic, and persistence. **No frontend depends on the `backend` module or `sqlite-jdbc`**; every interaction flows through the replaceable `PresenceGateway` port and its `HttpPresenceGateway` adapter over HTTP + JSON.
 
 ```mermaid
 flowchart LR
-    subgraph Frontends["Aplicaciones Frontend Independientes (Java 17 · Swing + FlatLaf)"]
-        F1["App 1: frontend-fichaje<br/>(FichajeMain)"]
-        F2["App 2: frontend-consulta<br/>(ConsultaMain)"]
-        F3["App 3: frontend-horarios<br/>(HorariosMain)"]
-        CMD["Patrón Command<br/>CommandBus + Command"]
-        GW["Adaptador Sustituible<br/>PresenceGateway ← HttpPresenceGateway"]
+    subgraph Frontends["Independent Frontend Applications (Java 17 · Swing + FlatLaf)"]
+        F1["App 1: frontend-clocking<br/>(ClockingMain)"]
+        F2["App 2: frontend-monitoring<br/>(MonitoringMain)"]
+        F3["App 3: frontend-schedules<br/>(SchedulesMain)"]
+        CMD["Command Pattern<br/>CommandBus + Command"]
+        GW["Replaceable Adapter<br/>PresenceGateway ← HttpPresenceGateway"]
         F1 --> CMD
         F2 --> CMD
         F3 --> CMD
         CMD --> GW
     end
 
-    subgraph Backend["Backend Independiente (Java 17 · localhost:8080)"]
-        API["REST API HTTP + JSON<br/>(Javalin Controllers + DTOs)"]
-        APP["Casos de Uso + Dominio Puro<br/>(backend + presence-core)"]
+    subgraph Backend["Standalone Backend (Java 17 · localhost:8080)"]
+        API["HTTP + JSON REST API<br/>(Javalin Controllers + DTOs)"]
+        APP["Use Cases + Pure Domain<br/>(backend + presence-core)"]
         API --> APP
     end
 
-    subgraph Persistence["Persistencia y Trazabilidad"]
-        DB[("SQLite<br/>data/control-presencia.db")]
-        LOG["Log Diario Append-Only<br/>data/events/YYYY/YYYYMMDD.log"]
+    subgraph Persistence["Persistence & Traceability"]
+        DB[("SQLite<br/>data/presence-control.db")]
+        LOG["Daily Append-Only Log<br/>data/events/YYYY/YYYYMMDD.log"]
     end
 
     GW -- "HTTP + JSON<br/>(/api/*)" --> API
@@ -221,46 +221,46 @@ flowchart LR
 
 ---
 
-## 6. Arquitectura interna del backend (Arquitectura Hexagonal)
+## 6. Backend Internal Architecture (Hexagonal Architecture)
 
-El backend aplica **Arquitectura Hexagonal (Puertos y Adaptadores)** con flujo estricto de dependencias hacia el interior (verificado automáticamente en GitHub Actions):
+The backend applies **Hexagonal Architecture (Ports & Adapters)** with strictly inward-pointing dependencies (automatically enforced by GitHub Actions):
 
-- **`presence-core` (`domain`)**: 100 % Java puro sin dependencias de Javalin, Jackson, JDBC ni Swing. Contiene las entidades inmutables (`record`), las excepciones semánticas (`ErrorCode`), el servicio `AttendanceCalculator` y las reglas explícitas de cálculo mediante el patrón *Strategy* (`ScheduleEvaluationRule` + `ScheduleRuleRegistry`).
-- **`backend` (`application`)**: Define los **puertos de entrada** (`port/in`, casos de uso) y los **puertos de salida** (`port/out`, contratos de persistencia, auditoría y observadores), junto con los servicios de aplicación, el decorador de auditoría (`AuditingRegisterClockEventDecorator`) y el publicador de eventos (`ClockEventPublisher`).
+- **`presence-core` (`domain`)**: 100% pure Java with zero Javalin, Jackson, JDBC, or Swing dependencies. Houses immutable domain records, semantic exceptions (`ErrorCode`), `AttendanceCalculator`, and explicit schedule evaluation rules using the *Strategy* pattern (`ScheduleEvaluationRule` + `ScheduleRuleRegistry`).
+- **`backend` (`application`)**: Defines **driving ports** (`port/in`, use cases) and **driven ports** (`port/out`, persistence, audit, and observer contracts), along with use-case services, the auditing decorator (`AuditingRegisterClockEventDecorator`), and the event publisher (`ClockEventPublisher`).
 - **`backend` (`infrastructure`)**:
-  - **Adaptadores de entrada (`adapter/in/http`)**: Controladores Javalin (`ClockController`, `AttendanceQueryController`, `ScheduleController`, `EmployeeController`, `IncidentController`, `HolidayController`, `AuditController`), DTOs de entrada y traducción centralizada de `DomainException` a respuestas HTTP estructuradas (`ApiErrorResponse`).
-  - **Adaptadores de salida (`adapter/out/persistence`)**: Implementaciones SQLite de todos los repositorios más `DailyLogFileEventStore` para trazabilidad en ficheros diarios inmutables.
-  - **Composition Root (`PresenceBackendApplication`)**: Ensambla adaptadores concretos con puertos e inyecta dependencias en tiempo de arranque.
+  - **Driving adapters (`adapter/in/http`)**: Javalin controllers (`ClockController`, `AttendanceQueryController`, `ScheduleController`, `EmployeeController`, `IncidentController`, `HolidayController`, `AuditController`), request DTOs, and centralized translation of `DomainException` into structured HTTP error responses (`ApiErrorResponse`).
+  - **Driven adapters (`adapter/out/persistence`)**: SQLite implementations of all repository ports plus `DailyLogFileEventStore` for immutable daily log files.
+  - **Composition Root (`PresenceBackendApplication`)**: Wires concrete adapters to ports and injects dependencies at startup.
 
 ```mermaid
 flowchart TB
-    subgraph In["Adaptadores de Entrada (backend · infrastructure.adapter.in.http)"]
+    subgraph In["Driving Adapters (backend · infrastructure.adapter.in.http)"]
         HTTP["PresenceHttpServer + Controllers + DTOs"]
     end
 
-    subgraph App["Capa de Aplicación (backend · application)"]
-        PIN["Puertos de Entrada (port.in)<br/>RegisterClockEventUseCase · QueryAttendanceUseCase<br/>ManageSchedulesUseCase · ManageIncidentsUseCase<br/>ManageEmployeesUseCase · ManageHolidaysUseCase · QueryAuditLogUseCase"]
-        DEC["Decorator de Auditoría (service)<br/>AuditingRegisterClockEventDecorator"]
-        SVC["Servicios de Casos de Uso (service)<br/>RegisterClockEventService · QueryAttendanceService<br/>ManageSchedulesService · ManageIncidentsService · AuditRecorder"]
-        OBS["Patrón Observer (port.out / service)<br/>ClockEventPublisher → ClockEventObserver<br/>FileLogClockEventObserver"]
-        POUT["Puertos de Salida (port.out)<br/>EmployeeRepository · ScheduleRepository · ClockEventRepository<br/>IncidentRepository · HolidayRepository · AuditLogRepository<br/>TrackingEventFileStore"]
+    subgraph App["Application Layer (backend · application)"]
+        PIN["Driving Ports (port.in)<br/>RegisterClockEventUseCase · QueryAttendanceUseCase<br/>ManageSchedulesUseCase · ManageIncidentsUseCase<br/>ManageEmployeesUseCase · ManageHolidaysUseCase · QueryAuditLogUseCase"]
+        DEC["Auditing Decorator (service)<br/>AuditingRegisterClockEventDecorator"]
+        SVC["Use-Case Services (service)<br/>RegisterClockEventService · QueryAttendanceService<br/>ManageSchedulesService · ManageIncidentsService · AuditRecorder"]
+        OBS["Observer Pattern (port.out / service)<br/>ClockEventPublisher → ClockEventObserver<br/>FileLogClockEventObserver"]
+        POUT["Driven Ports (port.out)<br/>EmployeeRepository · ScheduleRepository · ClockEventRepository<br/>IncidentRepository · HolidayRepository · AuditLogRepository<br/>TrackingEventFileStore"]
     end
 
-    subgraph Dom["Núcleo de Dominio (presence-core · domain — 100% Java puro)"]
+    subgraph Dom["Domain Core (presence-core · domain — 100% Pure Java)"]
         CALC["AttendanceCalculator"]
         RULES["ScheduleRuleRegistry<br/>ContinuousScheduleRule · SplitScheduleRule · ShiftGuardScheduleRule"]
-        MODEL["Entidades y Value Objects<br/>Employee · Schedule · TimeSlot · ClockEvent · Incident · Holiday"]
+        MODEL["Entities & Value Objects<br/>Employee · Schedule · TimeSlot · ClockEvent · Incident · Holiday"]
     end
 
-    subgraph Out["Adaptadores de Salida (backend · infrastructure.adapter.out.persistence)"]
-        SQL["Repositorios SQLite (sqlite.*)"]
+    subgraph Out["Driven Adapters (backend · infrastructure.adapter.out.persistence)"]
+        SQL["SQLite Repositories (sqlite.*)"]
         FILE["DailyLogFileEventStore (file.*)"]
     end
 
     HTTP --> PIN
-    PIN -. decorado por .-> DEC
+    PIN -. decorated by .-> DEC
     DEC --> SVC
-    PIN -. implementados por .-> SVC
+    PIN -. implemented by .-> SVC
     SVC --> OBS
     OBS --> POUT
     DEC --> POUT
@@ -268,44 +268,44 @@ flowchart TB
     CALC --> RULES
     CALC --> MODEL
     SVC --> POUT
-    SQL -. implementan .-> POUT
-    FILE -. implementa .-> POUT
+    SQL -. implement .-> POUT
+    FILE -. implements .-> POUT
 ```
 
-### 6.1. Aplicación de fundamentos, principios y patrones de Ingeniería del Software II
+### 6.1. Software Engineering II Principles & Design Patterns Applied
 
-El diseño refleja explícitamente los 12 temas de teoría de la asignatura:
+The design explicitly applies the course's core software design principles and patterns:
 
-| Categoría | Concepto aplicado | Ubicación concreta en el proyecto |
+| Category | Principle / Pattern | Concrete Location in the Codebase |
 | --- | --- | --- |
-| **Fundamentos** | Alta cohesión, bajo acoplamiento, modularidad, abstracción y código expresivo | 7 módulos Maven aislados (`presence-core`, `backend`, `frontend-common`, 3 módulos Swing independientes y shell unificado `frontend-app`) |
-| **Principios SOLID** | **SRP** (Responsabilidad única) | Reglas separadas por tipo de horario; auditoría y escritura de ficheros extraídas de `RegisterClockEventService` |
-| **Principios SOLID** | **OCP** (Abierto/Cerrado) y **Polimorfismo** | `ScheduleEvaluationRule` + `ScheduleRuleRegistry` en dominio; `Command` + `CommandBus` en las vistas Swing |
-| **Principios SOLID** | **LSP** (Sustitución de Liskov) | Cualquier implementación de `ScheduleEvaluationRule`, `*Repository`, `ClockEventObserver`, `PresenceGateway` o `RegisterClockEventUseCase` es intercambiable |
-| **Principios SOLID** | **ISP** (Segregación de interfaces) | Puertos específicos en `port/in` (7) y `port/out` (10), sin interfaces monolíticas |
-| **Principios SOLID** | **DIP** (Inversión de dependencias) e **Inyección de dependencias** | `presence-core`, `application` y las 3 apps Swing dependen solo de abstracciones; ensamblado en `PresenceBackendApplication` y clases `*Main` |
-| **Otros principios** | **Composición sobre Herencia (COI)**, **Inmutabilidad**, **Ley de Demeter**, **Diseño por contrato** (mínima sorpresa y mínimo compromiso) | Entidades inmutables `record`, validación de invariantes en constructores, contratos explícitos Java y HTTP+JSON |
-| **Patrón creacional** | **Factory Method** | `ScheduleRuleRegistry.withDefaultRules()`, `AppConfig.fromArgsAndEnvironment()`, `FrontendConfig.fromArgsAndEnvironment()` |
-| **Patrón estructural** | **Adapter** | Controladores Javalin (`adapter/in/http`), repositorios SQLite (`adapter/out/persistence/sqlite`) y `HttpPresenceGateway` (`java.net.http.HttpClient`) en `frontend-common` |
-| **Patrón estructural** | **Decorator** | `AuditingRegisterClockEventDecorator` envuelve `RegisterClockEventUseCase` añadiendo auditoría sin violar SRP |
-| **Patrón de comportamiento** | **Command** | `Command` (`void execute()`) + `CommandBus` en `frontend-common` para desacoplar las acciones de usuario de las vistas Swing (Tema 11), además de comandos inmutables en puertos de entrada |
-| **Patrón de comportamiento** | **Observer** | `ClockEventPublisher` + `ClockEventObserver` + `FileLogClockEventObserver` (evita referencias circulares aplicando DIP) |
-| **Programación funcional** | **Streams e Iterator** | Pipelines `java.util.stream` y streams de primitivos (`mapToLong(...).sum()`) en `AttendanceCalculator`, reglas y frontends |
+| **Foundations** | High cohesion, low coupling, modularity, abstraction & clean expressive code | 7 isolated Maven modules (`presence-core`, `backend`, `frontend-common`, 3 standalone Swing modules, and unified shell `frontend-app`) |
+| **SOLID** | **SRP** (Single Responsibility) | Dedicated rule classes per schedule type; auditing and file logging extracted out of `RegisterClockEventService` |
+| **SOLID** | **OCP** (Open/Closed) & **Polymorphism** | `ScheduleEvaluationRule` + `ScheduleRuleRegistry` in domain; `Command` + `CommandBus` in Swing frontends |
+| **SOLID** | **LSP** (Liskov Substitution) | Every implementation of `ScheduleEvaluationRule`, `*Repository`, `ClockEventObserver`, `PresenceGateway`, or `RegisterClockEventUseCase` is interchangeable |
+| **SOLID** | **ISP** (Interface Segregation) | Focused ports in `port/in` (7) and `port/out` (10), avoiding monolithic interfaces |
+| **SOLID** | **DIP** (Dependency Inversion) & **DI** | `presence-core`, `application`, and all Swing frontends depend only on abstractions; wired in `PresenceBackendApplication` and `*Main` entry points |
+| **Other Principles** | **Composition over Inheritance**, **Immutability**, **Law of Demeter**, **Design by Contract** | Immutable Java `record` entities, constructor invariant validation, explicit Java & HTTP+JSON contracts |
+| **Creational Pattern** | **Factory Method** | `ScheduleRuleRegistry.withDefaultRules()`, `AppConfig.fromArgsAndEnvironment()`, `FrontendConfig.fromArgsAndEnvironment()` |
+| **Structural Pattern** | **Adapter** | Javalin controllers (`adapter/in/http`), SQLite repositories (`adapter/out/persistence/sqlite`), and `HttpPresenceGateway` (`java.net.http.HttpClient`) in `frontend-common` |
+| **Structural Pattern** | **Decorator** | `AuditingRegisterClockEventDecorator` wraps `RegisterClockEventUseCase` to add audit logging without violating SRP |
+| **Behavioral Pattern** | **Command** | `Command` (`void execute()`) + `CommandBus` in `frontend-common` decoupling user actions from Swing views, plus immutable use-case command records |
+| **Behavioral Pattern** | **Observer** | `ClockEventPublisher` + `ClockEventObserver` + `FileLogClockEventObserver` (avoids circular dependencies via DIP) |
+| **Functional Style** | **Streams & Iterator** | `java.util.stream` pipelines and primitive streams (`mapToLong(...).sum()`) across `AttendanceCalculator`, rules, and frontends |
 
 ---
 
-## 7. Modelo de datos y trazabilidad
+## 7. Data Model and Traceability
 
-El esquema relacional en SQLite modela personas, horarios, tramos, asignaciones por periodo, turnos/guardias/excepciones, festivos, fichajes, incidencias y log de auditoría:
+The SQLite relational schema models employees, schedules, time slots, period assignments, shift exceptions/guards, holidays, clock events, incidents, and audit entries:
 
 ```mermaid
 erDiagram
-    EMPLOYEES ||--o{ SCHEDULE_ASSIGNMENTS : tiene
-    SCHEDULES ||--|{ SCHEDULE_SLOTS : define
-    SCHEDULES ||--o{ SCHEDULE_ASSIGNMENTS : asignado_en
-    EMPLOYEES ||--o{ SHIFT_EXCEPTIONS : recibe
-    EMPLOYEES ||--o{ CLOCK_EVENTS : registra
-    EMPLOYEES ||--o{ INCIDENTS : genera
+    EMPLOYEES ||--o{ SCHEDULE_ASSIGNMENTS : has
+    SCHEDULES ||--|{ SCHEDULE_SLOTS : defines
+    SCHEDULES ||--o{ SCHEDULE_ASSIGNMENTS : assigned_in
+    EMPLOYEES ||--o{ SHIFT_EXCEPTIONS : receives
+    EMPLOYEES ||--o{ CLOCK_EVENTS : records
+    EMPLOYEES ||--o{ INCIDENTS : generates
 
     EMPLOYEES {
         TEXT id PK
@@ -391,103 +391,103 @@ erDiagram
     }
 ```
 
-Además de SQLite, cada fichaje se vuelca de forma **append-only** en `data/events/YYYY/YYYYMMDD.log` (formato TSV con timestamp UTC de grabación, ID de evento, código de empleado, hora del fichaje, tipo `IN`/`OUT`, origen y centro de trabajo), proporcionando doble trazabilidad auditable.
+In addition to SQLite, every clock event is written **append-only** to `data/events/YYYY/YYYYMMDD.log` (TSV format with UTC recorded timestamp, event ID, employee code, clock timestamp, `IN`/`OUT` type, origin, and work center), providing dual auditable traceability.
 
 ---
 
-## 8. Tipos de horario soportados y ejemplos concretos
+## 8. Supported Schedule Types and Examples
 
-Las reglas de cada tipo de horario están encapsuladas en clases independientes (`ScheduleEvaluationRule`) registradas en `ScheduleRuleRegistry`, evitando condicionales dispersos por la aplicación:
+Each schedule type encapsulates its business rules in a dedicated `ScheduleEvaluationRule` registered in `ScheduleRuleRegistry`, avoiding scattered conditionals across the codebase:
 
-### 8.1. Horario corrido (`CONTINUOUS` — `ContinuousScheduleRule`)
-- **Ejemplo cargado (`HOR-OFI-01` — Oficina Central)**: Lunes a Viernes, un único tramo `08:00–15:00` (420 min), margen de cortesía `10 min`.
-- **Reglas implementadas**:
-  - Valida invariante de exactamente 1 tramo dentro del mismo día.
-  - Si la primera entrada supera `08:10`, registra `LATE_ARRIVAL` con los minutos exactos de retraso.
-  - Si la salida es anterior a `14:55` (tolerancia de 5 min), registra `EARLY_DEPARTURE`.
-  - Si queda una entrada abierta pasados 30 min del fin del tramo (`15:30`), marca `PENDING_CLOCK_OUT` e incidencia `MISSING_CLOCK_OUT`.
-  - Si no existen fichajes tras `08:10`, marca `ABSENT` e incidencia `ABSENCE`.
-  - Si se superan los 420 min esperados en más de 30 min, registra `OVERTIME`.
+### 8.1. Continuous Schedule (`CONTINUOUS` — `ContinuousScheduleRule`)
+- **Seeded example (`SCH-OFF-01` — Central Office)**: Monday to Friday, single slot `08:00–15:00` (420 min), `10 min` grace period.
+- **Implemented rules**:
+  - Enforces the invariant of exactly 1 same-day slot.
+  - Clock-in after `08:10` generates `LATE_ARRIVAL` with exact delay minutes.
+  - Clock-out before `14:55` (5 min tolerance) generates `EARLY_DEPARTURE`.
+  - An unclosed clock-in more than 30 min past slot end (`15:30`) marks `PENDING_CLOCK_OUT` and raises `MISSING_CLOCK_OUT`.
+  - No clock events after `08:10` marks `ABSENT` and raises `ABSENCE`.
+  - Exceeding the 420 expected minutes by more than 30 min raises `OVERTIME`.
 
-### 8.2. Horario partido (`SPLIT` — `SplitScheduleRule`)
-- **Ejemplo cargado (`HOR-RES-01` — Restaurante Atlántico)**: Todos los días, 2 tramos no solapados: `Servicio mediodía (11:00–15:30)` y `Servicio noche (19:00–23:30)` (540 min totales).
-- **Reglas implementadas**:
-  - Valida invariante de al menos 2 tramos sin solapamiento.
-  - Empareja cada intervalo `IN/OUT` con su tramo correspondiente y **excluye la pausa intermedia (15:30–19:00)** del tiempo trabajado.
-  - Evalúa retrasos, salidas anticipadas, salidas pendientes y ausencias **de forma independiente por tramo**.
+### 8.2. Split Schedule (`SPLIT` — `SplitScheduleRule`)
+- **Seeded example (`SCH-RES-01` — Atlantic Restaurant)**: Daily, 2 non-overlapping slots: `Midday service (11:00–15:30)` and `Evening service (19:00–23:30)` (540 min total).
+- **Implemented rules**:
+  - Enforces the invariant of at least 2 non-overlapping slots.
+  - Pairs each `IN/OUT` interval with its matching slot and **excludes the unpaid midday break (15:30–19:00)** from worked time.
+  - Evaluates late arrivals, early departures, missing clock-outs, and absences **independently per slot**.
 
-### 8.3. Turnos rotatorios y guardias (`SHIFT_GUARD` — `ShiftGuardScheduleRule`)
-- **Ejemplo cargado (`HOR-HOS-01` — Hospital Insular)**: Cobertura 24/7 con 4 plantillas de tramo:
-  - `Turno Mañana`: `08:00–15:00` (420 min)
-  - `Turno Tarde`: `15:00–22:00` (420 min)
-  - `Turno Noche`: `22:00–08:00 (+1 día)` (`crossesMidnight = true`, 600 min)
-  - `Guardia 24h`: `08:00–08:00 (+1 día)` (`crossesMidnight = true`, 1440 min)
-- **Reglas implementadas**:
-  - Empareja fichajes `IN` del día `D` con su `OUT` correspondiente en la mañana del día `D+1` y evita que ese `OUT` matutino produzca errores al evaluar el día `D+1`.
-  - Soporta asignación explícita de `GUARD_DUTY` (guardia), `SHIFT_OVERRIDE` (turno nocturno o cambio puntual), `REST_COMPENSATION` (saliente de guardia) y `JUSTIFIED_LEAVE` (permiso/baja).
-  - Cuando un profesional está fichado en una guardia activa, muestra estado `ON_GUARD`; al completar una guardia de `>= 16h`, activa la alerta `postGuardRestRecommended = true`.
-  - Permite cobertura en festivos marcando `holidayWorked = true`.
+### 8.3. Rotating Shifts & On-Call Guards (`SHIFT_GUARD` — `ShiftGuardScheduleRule`)
+- **Seeded example (`SCH-HOS-01` — Insular Hospital)**: 24/7 coverage with 4 slot templates:
+  - `Morning Shift`: `08:00–15:00` (420 min)
+  - `Afternoon Shift`: `15:00–22:00` (420 min)
+  - `Night Shift`: `22:00–08:00 (+1 day)` (`crossesMidnight = true`, 600 min)
+  - `24h On-Call Guard`: `08:00–08:00 (+1 day)` (`crossesMidnight = true`, 1440 min)
+- **Implemented rules**:
+  - Pairs an `IN` event on day `D` with its corresponding `OUT` event on the morning of day `D+1` without triggering false errors on day `D+1`.
+  - Supports explicit `GUARD_DUTY` (on-call guard), `SHIFT_OVERRIDE` (night shift or one-off shift change), `REST_COMPENSATION` (post-guard rest), and `JUSTIFIED_LEAVE` (excused leave).
+  - Displays `ON_GUARD` while clocked into an active guard duty; completing a guard of `>= 16h` activates `postGuardRestRecommended = true`.
+  - Supports holiday coverage by flagging `holidayWorked = true`.
 
 ---
 
-## 9. Contrato de comunicación HTTP + JSON
+## 9. HTTP + JSON Communication Contract
 
-Todas las peticiones y respuestas usan `Content-Type: application/json; charset=UTF-8` (salvo exportación CSV `text/csv`).
+All requests and responses use `Content-Type: application/json; charset=UTF-8` (except CSV exports returning `text/csv`).
 
-### 9.1. Rutas principales
+### 9.1. Main Endpoints
 
-| Método | Ruta | Descripción | Código éxito |
+| Method | Path | Description | Success Code |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | Estado del servicio backend | `200` |
-| `GET` | `/api/employees` | Listar empleados | `200` |
-| `GET` | `/api/employees/{id}` | Obtener empleado por ID | `200` |
-| `POST` | `/api/employees` | Crear empleado de prueba | `201` |
-| `POST` | `/api/clock-events` | Registrar fichaje (`IN` / `OUT`) y devolver estado actualizado | `201` |
-| `GET` | `/api/clock-events` | Listar fichajes (`?employeeId=&from=&to=` o `?limit=50`) | `200` |
-| `GET` | `/api/attendance/current` | Tablero diario de presencia del equipo (`?date=YYYY-MM-DD`) | `200` |
-| `GET` | `/api/attendance/daily` | Resumen diario de un empleado (`?employeeId=&date=`) | `200` |
-| `GET` | `/api/attendance/period` | Resumen por persona y periodo (`?employeeId=&from=&to=`) | `200` |
-| `GET` | `/api/reports/export` | Exportar informe de periodo (`?employeeId=&from=&to=&format=csv\|json`) | `200` |
-| `GET` | `/api/schedules` | Listar horarios definidos | `200` |
-| `GET` | `/api/schedules/{id}` | Obtener detalle de un horario por ID | `200` |
-| `POST` | `/api/schedules` | Crear horario (`CONTINUOUS`, `SPLIT`, `SHIFT_GUARD`) | `201` |
-| `PUT` | `/api/schedules/{id}` | Actualizar horario | `200` |
-| `DELETE` | `/api/schedules/{id}` | Eliminar horario | `204` |
-| `GET` / `POST` | `/api/assignments` | Listar / asignar horario a persona por periodo `[startDate, endDate]` | `200` / `201` |
-| `GET` / `POST` / `DELETE` | `/api/shift-exceptions` | Gestionar guardias 24h, turnos puntuales, permisos y salientes | `200` / `201` / `204` |
-| `GET` / `POST` / `DELETE` | `/api/holidays` | Gestionar calendario de festivos globales o por centro | `200` / `201` / `204` |
-| `GET` | `/api/incidents` | Consultar incidencias filtradas (`?employeeId=&from=&to=&type=&status=`) | `200` |
-| `PATCH` | `/api/incidents/{id}/justify` | Justificar incidencia de forma auditable | `200` |
-| `PATCH` | `/api/incidents/{id}/resolve` | Marcar incidencia como resuelta | `200` |
-| `GET` | `/api/audit-logs` | Consultar historial de auditoría (`?limit=60`) | `200` |
+| `GET` | `/api/health` | Backend health check | `200` |
+| `GET` | `/api/employees` | List employees | `200` |
+| `GET` | `/api/employees/{id}` | Get employee by ID | `200` |
+| `POST` | `/api/employees` | Create demo employee | `201` |
+| `POST` | `/api/clock-events` | Record clock event (`IN` / `OUT`) and return updated daily summary | `201` |
+| `GET` | `/api/clock-events` | List clock events (`?employeeId=&from=&to=` or `?limit=50`) | `200` |
+| `GET` | `/api/attendance/current` | Daily team presence board (`?date=YYYY-MM-DD`) | `200` |
+| `GET` | `/api/attendance/daily` | Daily summary for one employee (`?employeeId=&date=`) | `200` |
+| `GET` | `/api/attendance/period` | Period report for one employee (`?employeeId=&from=&to=`) | `200` |
+| `GET` | `/api/reports/export` | Export period report (`?employeeId=&from=&to=&format=csv\|json`) | `200` |
+| `GET` | `/api/schedules` | List configured schedules | `200` |
+| `GET` | `/api/schedules/{id}` | Get schedule details by ID | `200` |
+| `POST` | `/api/schedules` | Create schedule (`CONTINUOUS`, `SPLIT`, `SHIFT_GUARD`) | `201` |
+| `PUT` | `/api/schedules/{id}` | Update schedule | `200` |
+| `DELETE` | `/api/schedules/{id}` | Delete schedule | `204` |
+| `GET` / `POST` | `/api/assignments` | List / assign schedule to employee for `[startDate, endDate]` | `200` / `201` |
+| `GET` / `POST` / `DELETE` | `/api/shift-exceptions` | Manage 24h guards, shift overrides, leaves, and post-guard rest | `200` / `201` / `204` |
+| `GET` / `POST` / `DELETE` | `/api/holidays` | Manage global or work-center holiday calendar | `200` / `201` / `204` |
+| `GET` | `/api/incidents` | Query filtered incidents (`?employeeId=&from=&to=&type=&status=`) | `200` |
+| `PATCH` | `/api/incidents/{id}/justify` | Justify an incident with audit trail | `200` |
+| `PATCH` | `/api/incidents/{id}/resolve` | Mark an incident as resolved | `200` |
+| `GET` | `/api/audit-logs` | Query audit log history (`?limit=60`) | `200` |
 
-### 9.2. Ejemplos de petición y respuesta
+### 9.2. Request & Response Examples
 
-**Registrar fichaje — `POST /api/clock-events`**
+**Record clock event — `POST /api/clock-events`**
 ```json
 {
-  "employeeId": "emp-oficina-01",
+  "employeeId": "emp-office-01",
   "type": "IN",
   "timestamp": "2026-12-09T08:04:00",
   "origin": "KIOSK",
-  "notes": "Entrada puntual"
+  "notes": "On-time arrival"
 }
 ```
-Respuesta `201 Created`:
+Response `201 Created`:
 ```json
 {
   "event": {
     "id": "CLK-A1B2C3D4",
-    "employeeId": "emp-oficina-01",
+    "employeeId": "emp-office-01",
     "timestamp": "2026-12-09T08:04:00",
     "type": "IN",
     "origin": "KIOSK",
-    "workCenter": "OFICINA_CENTRAL",
-    "notes": "Entrada puntual",
+    "workCenter": "CENTRAL_OFFICE",
+    "notes": "On-time arrival",
     "recordedAt": "2026-12-09T08:04:01Z"
   },
   "dailySummary": {
-    "employeeId": "emp-oficina-01",
+    "employeeId": "emp-office-01",
     "status": "PRESENT",
     "expectedMinutes": 420,
     "workedMinutes": 0,
@@ -496,147 +496,147 @@ Respuesta `201 Created`:
 }
 ```
 
-**Crear o actualizar horario partido — `POST /api/schedules` / `PUT /api/schedules/{id}`**
+**Create or update split schedule — `POST /api/schedules` / `PUT /api/schedules/{id}`**
 ```json
 {
-  "code": "HOR-TIENDA-01",
-  "name": "Tienda Centro - Partido",
-  "description": "Mañana y tarde con pausa intermedia",
+  "code": "SCH-SHOP-01",
+  "name": "Downtown Shop - Split Shift",
+  "description": "Morning and afternoon blocks with unpaid break",
   "type": "SPLIT",
-  "workCenter": "RESTAURANTE_ATLANTICO",
+  "workCenter": "ATLANTIC_RESTAURANT",
   "workingDays": ["TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY"],
   "slots": [
-    { "label": "Mañana", "startTime": "10:00", "endTime": "14:00", "crossesMidnight": false },
-    { "label": "Tarde", "startTime": "17:00", "endTime": "21:00", "crossesMidnight": false }
+    { "label": "Morning", "startTime": "10:00", "endTime": "14:00", "crossesMidnight": false },
+    { "label": "Afternoon", "startTime": "17:00", "endTime": "21:00", "crossesMidnight": false }
   ],
   "graceMinutes": 10,
-  "actor": "admin-horarios"
+  "actor": "schedule-admin"
 }
 ```
 
-### 9.3. Contrato de errores
+### 9.3. Error Contract
 
-Todas las excepciones de dominio se devuelven en un formato uniforme que `HttpPresenceGateway` traduce automáticamente a `ApiContractException`:
+Every domain exception is returned in a uniform JSON format that `HttpPresenceGateway` automatically translates into `ApiContractException`:
 
 ```json
 {
   "timestamp": "2026-12-09T10:15:00Z",
   "status": 409,
   "errorCode": "INCOHERENT_CLOCK_EVENT",
-  "message": "No se puede registrar una salida sin tener una entrada abierta previamente.",
+  "message": "Cannot record a clock-out without an open clock-in first.",
   "path": "/api/clock-events"
 }
 ```
 
-| HTTP | `errorCode` | Caso cubierto |
+| HTTP | `errorCode` | Covered Scenario |
 | --- | --- | --- |
-| `400` | `INVALID_DATA` | Datos incompletos, fechas/horas malformadas o tramos horarios solapados |
-| `404` | `EMPLOYEE_NOT_FOUND` | Persona inexistente al fichar o consultar |
-| `404` | `SCHEDULE_NOT_FOUND` / `RESOURCE_NOT_FOUND` | Horario, incidencia, excepción o festivo inexistente |
-| `409` | `DUPLICATE_CLOCK_EVENT` | Fichaje duplicado (mismo tipo en ventana de 120s o timestamp idéntico) |
-| `409` | `INCOHERENT_CLOCK_EVENT` | Salida sin entrada previa, doble entrada abierta o intervalo incoherente |
-| `422` | `SCHEDULE_NOT_ASSIGNED` | Persona sin ningún horario asignado ni guardia/turno puntual |
-| `422` | `DATE_OUT_OF_PERIOD` | Fichaje fuera de la vigencia de las asignaciones o rango `from > to` |
+| `400` | `INVALID_DATA` | Missing fields, malformed dates/times, or overlapping schedule slots |
+| `404` | `EMPLOYEE_NOT_FOUND` | Unknown employee when clocking or querying |
+| `404` | `SCHEDULE_NOT_FOUND` / `RESOURCE_NOT_FOUND` | Unknown schedule, incident, exception, or holiday |
+| `409` | `DUPLICATE_CLOCK_EVENT` | Duplicate clock event (same type within 120s or identical timestamp) |
+| `409` | `INCOHERENT_CLOCK_EVENT` | Clock-out without prior clock-in, double open clock-in, or invalid interval |
+| `422` | `SCHEDULE_NOT_ASSIGNED` | Employee with no assigned schedule or shift exception |
+| `422` | `DATE_OUT_OF_PERIOD` | Clock event outside active assignment period or invalid range `from > to` |
 
 ---
 
-## 10. Idea propia incorporada y justificación
+## 10. Original Feature Additions & Justification
 
-Se ha incorporado una ampliación cohesionada orientada a la operación real de departamentos de Recursos Humanos y entornos multi-centro:
+A cohesive set of extensions tailored to real HR and multi-site operations has been incorporated:
 
-1. **Flujo de justificación y resolución auditable de incidencias (sin alterar fichajes originales)**:
-   - Los fichajes originales permanecen **inmutables** por exigencia legal y de auditoría. Cuando se detecta una incidencia (`LATE_ARRIVAL`, `EARLY_DEPARTURE`, `ABSENCE`, `MISSING_CLOCK_OUT`), un responsable puede **justificarla** (`PATCH /api/incidents/{id}/justify`) o **resolverla** (`PATCH /api/incidents/{id}/resolve`) registrando motivo y responsable.
-   - El cambio queda trazado en `audit_log` y actualiza el cumplimiento diario sin borrar ni falsear el fichaje real.
-2. **Calendario de festivos por centro de trabajo**:
-   - Permite registrar festivos globales (`ALL`) o locales de un centro concreto (`OFICINA_CENTRAL`, `RESTAURANTE_ATLANTICO`, `HOSPITAL_INSULAR`).
-   - En oficina evita falsas ausencias evaluando el día como `HOLIDAY` (0h esperadas), mientras que en el hospital, si existe guardia o turno trabajado en festivo, computa `holidayWorked = true` en el informe de periodo.
-3. **Exportación reproducible de informes (CSV y JSON)**:
-   - Desde la aplicación `frontend-consulta` (`GET /api/reports/export?format=csv|json`), permite guardar en disco el resumen diario y de desviaciones de cualquier empleado y periodo para auditoría externa o nóminas.
-
----
-
-## 11. Capturas obligatorias
-
-### 11.0. Aplicación unificada con los 3 módulos (`frontend-app` · `PresenceDesktopMain`)
-Muestra la ventana principal unificada con **menú lateral izquierdo desplegable en acordeón** (los 3 módulos —*Registro de Asistencia*, *Consulta e Incidencias*, *Horarios y Guardias*— y sus submódulos correspondientes), cabecera minimalista con botón para contraer el menú lateral, indicador de estado en vivo (`● Conectado`) y sincronización automática al cambiar de vista.
-
-![Aplicación unificada con 3 módulos](docs/screenshots/05-aplicacion-unificada.png)
-
-### 11.1. App 1 — Registro de asistencia (`frontend-fichaje` · `FichajeMain`)
-Muestra el terminal de fichaje Swing + FlatLaf (reloj digital en tiempo real, selección de persona y origen, modo fecha/hora manual con calendario y selector visual de hora, botones de entrada y salida) y pestaña de estado actual con la regla de dominio aplicada e historial persistido de fichajes.
-
-![Registro de asistencia](docs/screenshots/01-registro-asistencia.png)
-
-### 11.2. App 2 — Consulta de presencia e incidencias (`frontend-consulta` · `ConsultaMain`)
-Muestra el tablero diario de presencia con KPIs, filtro por centro de trabajo, visualización de los tres tipos de horario (corrido, partido y turnos/guardias), desviaciones y acceso al informe por periodo.
-
-![Consulta de presencia](docs/screenshots/02-consulta-presencia.png)
-
-Vista de la pestaña **Incidencias y Justificaciones** (idea propia), mostrando filtros por empleado/fechas/tipo/estado e incidencias detectadas automáticamente listas para justificar o resolver con trazabilidad:
-
-![Incidencias y justificaciones](docs/screenshots/04-incidencias-justificacion.png)
-
-### 11.3. App 3 — Definición de horarios, turnos y guardias (`frontend-horarios` · `HorariosMain`)
-Muestra la vista de horarios configurados con badges por tipo de horario y acciones dedicadas (**+ Nuevo horario**, **Editar** y **Eliminar**), que abren el formulario de alta/edición con plantillas rápidas (Oficina, Restaurante Partido, Hospital 24h) y editor visual de tramos con soporte de cruce de medianoche.
-
-![Definición de horarios](docs/screenshots/03-definicion-horarios.png)
+1. **Auditable incident justification and resolution workflow (without mutating original clock events)**:
+   - Original clock records remain **immutable** for legal and audit compliance. When an incident (`LATE_ARRIVAL`, `EARLY_DEPARTURE`, `ABSENCE`, `MISSING_CLOCK_OUT`) is detected, a supervisor can **justify** (`PATCH /api/incidents/{id}/justify`) or **resolve** (`PATCH /api/incidents/{id}/resolve`) it with reason and reviewer metadata.
+   - Every change is recorded in `audit_log` and updates compliance status without altering raw clock events.
+2. **Work-center holiday calendar**:
+   - Supports global (`ALL`) or site-specific holidays (`CENTRAL_OFFICE`, `ATLANTIC_RESTAURANT`, `INSULAR_HOSPITAL`).
+   - Prevents false absences in office environments by evaluating the day as `HOLIDAY` (0 expected hours), while in hospitals, working a holiday guard or shift tracks `holidayWorked = true` in period reports.
+3. **Reproducible report exports (CSV & JSON)**:
+   - From `frontend-monitoring` (`GET /api/reports/export?format=csv|json`), supervisors can save daily summaries and deviations for any employee and period to disk for payroll or external audits.
 
 ---
 
-## 12. Verificación realizada
+## 11. Application Screenshots
 
-### 12.1. Pruebas automatizadas (`mvn clean verify`)
+### 11.0. Unified Desktop Application (`frontend-app` · `PresenceDesktopMain`)
+Shows the unified desktop shell with a **collapsible left accordion sidebar** hosting all three modules (*Attendance Clocking*, *Presence & Incidents*, *Schedules & Guards*) and their submodules, minimalist header with sidebar toggle, live status pill (`● Connected`), and automatic background synchronization.
 
-La suite de **16 pruebas JUnit 5** repartidas en los módulos valida dominio puro, patrones de diseño, persistencia ante reinicio, contrato HTTP y adaptador cliente:
+![Unified desktop application](docs/screenshots/05-unified-desktop-app.png)
+
+### 11.1. App 1 — Attendance Clocking Terminal (`frontend-clocking` · `ClockingMain`)
+Shows the Swing + FlatLaf clocking terminal (live digital clock, employee & origin selection, manual date/time mode with visual calendar and time pickers, Clock In / Clock Out actions) and the status/history view showing the applied domain rule and persistent clock log.
+
+![Attendance clocking terminal](docs/screenshots/01-attendance-clocking.png)
+
+### 11.2. App 2 — Presence Monitoring & Incidents (`frontend-monitoring` · `MonitoringMain`)
+Shows the daily presence board with KPI cards, work-center filter, visibility across all three schedule types (continuous, split, shifts & guards), deviations, and quick drill-down to period reports.
+
+![Presence monitoring board](docs/screenshots/02-presence-monitoring.png)
+
+View of the **Incidents & Justifications** tab (original extension), with employee/date/type/status filters and automatically detected incidents ready to justify or resolve with full audit traceability:
+
+![Incidents and justifications](docs/screenshots/04-incidents-and-audit.png)
+
+### 11.3. App 3 — Schedules, Shifts & On-Call Guards (`frontend-schedules` · `SchedulesMain`)
+Shows the configured schedules table with schedule-type badges and dedicated actions (**+ New Schedule**, **Edit**, **Delete**) opening the form view with quick presets (Office Continuous, Restaurant Split, Hospital 24h) and visual slot editor supporting midnight-crossing shifts.
+
+![Schedules and guards management](docs/screenshots/03-schedule-management.png)
+
+---
+
+## 12. Verification Performed
+
+### 12.1. Automated Test Suite (`mvn clean verify`)
+
+A suite of **16 JUnit 5 tests** across the modules verifies pure domain logic, design patterns, persistence across restarts, the HTTP contract, and the client gateway adapter:
 
 - **`presence-core` — `ScheduleRulesDomainTest` (6 tests)**:
-  - Jornada continua puntual (`COMPLETED`, 420/420 min, 0 incidencias).
-  - Jornada continua con retraso + salida anticipada (`INCIDENT`, `LATE_ARRIVAL` + `EARLY_DEPARTURE`).
-  - Horario partido excluyendo la pausa intermedia y detectando retraso solo en el tramo de noche (`SplitScheduleRule`).
-  - Guardia hospitalaria de 24h cruzando medianoche en día festivo (`1445/1440 min`, `guardDuty = true`, `postGuardRestRecommended = true`, `holidayWorked = true`).
-  - Festivo en oficina evaluado como `HOLIDAY` sin generar falsa ausencia.
-  - Rechazo de invariante al crear un horario partido con tramos solapados (`InvalidDataException`).
+  - On-time continuous shift (`COMPLETED`, 420/420 min, 0 incidents).
+  - Continuous shift with late arrival + early departure (`INCIDENT`, `LATE_ARRIVAL` + `EARLY_DEPARTURE`).
+  - Split shift excluding the unpaid midday break and detecting delay only in the evening slot (`SplitScheduleRule`).
+  - 24-hour hospital guard crossing midnight on a holiday (`1445/1440 min`, `guardDuty = true`, `postGuardRestRecommended = true`, `holidayWorked = true`).
+  - Office holiday evaluated as `HOLIDAY` without generating a false absence.
+  - Domain invariant rejection when creating a split schedule with overlapping slots (`InvalidDataException`).
 - **`backend` — `DesignPatternsUnitTest` (2 tests)**:
-  - Verificación del patrón **Observer** (`ClockEventPublisher` notificando múltiples suscriptores desacoplados).
-  - Verificación del patrón **Decorator** (`AuditingRegisterClockEventDecorator` registrando auditoría al envolver `RegisterClockEventUseCase`).
+  - **Observer** pattern verification (`ClockEventPublisher` notifying multiple decoupled subscribers).
+  - **Decorator** pattern verification (`AuditingRegisterClockEventDecorator` recording audit logs while wrapping `RegisterClockEventUseCase`).
 - **`backend` — `PersistenceRestartIntegrationTest` (1 test)**:
-  - Arranca el backend, crea empleado, horario, asignación y fichajes con retraso; **detiene completamente el backend**, arranca una nueva instancia sobre la misma base de datos SQLite y verifica que todos los horarios, fichajes, incidencias, auditoría y el fichero diario `events/2026/20261116.log` persisten intactos.
+  - Starts the backend, creates an employee, schedule, assignment, and late clock events; **completely stops the backend**, starts a fresh instance against the same SQLite database, and verifies that schedules, clock events, incidents, audit entries, and the daily file `events/2026/20261116.log` persist intact.
 - **`backend` — `HttpApiContractIntegrationTest` (4 tests)**:
-  - Arranca el servidor HTTP real en puerto efímero y verifica `/api/health`, los 3 horarios cargados, los 6 escenarios de error (`404 EMPLOYEE_NOT_FOUND`, `422 SCHEDULE_NOT_ASSIGNED`, `422 DATE_OUT_OF_PERIOD`, `409 INCOHERENT_CLOCK_EVENT`, `409 DUPLICATE_CLOCK_EVENT`, `400 INVALID_DATA`), el flujo `PATCH /api/incidents/{id}/justify` y `/resolve` con filtro `from`/`to`, la descarga `GET /api/reports/export?format=csv` y el ciclo CRUD completo de horarios (`POST`, `GET /api/schedules/{id}`, `PUT`, `DELETE`).
+  - Launches the real HTTP server on an ephemeral port and verifies `/api/health`, the 3 seeded schedules, all 6 error contract cases (`404 EMPLOYEE_NOT_FOUND`, `422 SCHEDULE_NOT_ASSIGNED`, `422 DATE_OUT_OF_PERIOD`, `409 INCOHERENT_CLOCK_EVENT`, `409 DUPLICATE_CLOCK_EVENT`, `400 INVALID_DATA`), the `PATCH /api/incidents/{id}/justify` and `/resolve` workflow with `from`/`to` filters, CSV report download (`GET /api/reports/export?format=csv`), and full schedule CRUD (`POST`, `GET /api/schedules/{id}`, `PUT`, `DELETE`).
 - **`frontend-common` — `HttpPresenceGatewayTest` (3 tests)**:
-  - Verifica con un servidor HTTP embebido la deserialización de `/api/health`, la traducción de respuestas de error HTTP a `ApiContractException`, la normalización de `--server=` en `FrontendConfig` y la ejecución del patrón `Command`.
+  - Verifies `/api/health` deserialization against an embedded HTTP server, translation of HTTP error responses into `ApiContractException`, `--server=` normalization in `FrontendConfig`, and execution via the `Command` pattern.
 
-### 12.2. Comprobación manual reproducible
+### 12.2. Reproducible Manual Verification
 
-1. Compilar e instalar módulos: `mvn clean install`.
-2. Arrancar el backend: `mvn -pl backend exec:java` (o ▶ `ApplicationMain` en IntelliJ).
-3. Arrancar la aplicación unificada (`mvn -pl frontend-app exec:java`, o ▶ `PresenceDesktopMain` en IntelliJ) —o bien cada módulo por separado (`frontend-horarios`, `frontend-fichaje`, `frontend-consulta`)—.
-4. En el módulo **Horarios y Guardias**: verificar los 3 horarios cargados (`HOR-OFI-01`, `HOR-RES-01`, `HOR-HOS-01`), pulsar **+ Nuevo horario**, crear un horario, editarlo (**Editar**) y eliminarlo (**Eliminar**).
-5. En el módulo **Registro de Asistencia**:
-   - Seleccionar un empleado, activar fecha/hora manual con el calendario y selector de hora, pulsar **Fichar Entrada** y **Fichar Salida** y comprobar la actualización inmediata en **Estado actual y últimos fichajes**.
-   - Probar errores previsibles en español legible: fichar con `EMP-999` (*Sin horario asignado*), usar una fecha de `2020` en el calendario (*Fecha fuera de periodo*), fichar salida sin entrada previa o fichar entrada dos veces seguidas (*Fichaje duplicado*). El caso `404 EMPLOYEE_NOT_FOUND` queda cubierto además en `HttpApiContractIntegrationTest`.
-6. En el módulo **Consulta e Incidencias**:
-   - Revisar el tablero de presencia diaria, hacer doble clic en un empleado para inspeccionar su periodo y exportar el informe CSV/JSON.
-   - Abrir **Incidencias y Justificaciones**, justificar o resolver una incidencia y verificar el registro en **Trazabilidad y Auditoría**.
-7. Detener el backend (`Ctrl+C`) y volver a arrancarlo: la sincronización automática reconecta (`● Conectado`) y confirma que todos los horarios, fichajes, incidencias y auditoría persisten en SQLite.
+1. Build and install all modules: `mvn clean install`.
+2. Start the backend: `mvn -pl backend exec:java` (or ▶ `ApplicationMain` in IntelliJ).
+3. Start the unified desktop app (`mvn -pl frontend-app exec:java`, or ▶ `PresenceDesktopMain` in IntelliJ) — or run each module independently (`frontend-schedules`, `frontend-clocking`, `frontend-monitoring`).
+4. In **Schedules & Guards**: verify the 3 seeded schedules (`SCH-OFF-01`, `SCH-RES-01`, `SCH-HOS-01`), click **+ New Schedule**, create a schedule, edit it (**Edit**), and delete it (**Delete**).
+5. In **Attendance Clocking**:
+   - Select an employee, enable manual date/time using the visual calendar and time pickers, click **Clock In** and **Clock Out**, and verify immediate updates under **Status & Recent Clocks**.
+   - Exercise predictable human-readable errors: clock with `EMP-999` (*No schedule assigned*), pick a date in `2020` (*Date out of period*), clock out without a prior clock-in, or clock in twice in a row (*Duplicate clock event*). The `404 EMPLOYEE_NOT_FOUND` case is additionally verified by `HttpApiContractIntegrationTest`.
+6. In **Presence & Incidents**:
+   - Inspect the daily presence board, double-click an employee row to open their period report, and export CSV/JSON.
+   - Open **Incidents & Justifications**, justify or resolve an incident, and verify the resulting entry in **Audit Trail**.
+7. Stop the backend (`Ctrl+C`) and restart it: automatic synchronization reconnects (`● Connected`) and confirms all schedules, clock events, incidents, and audit entries persist in SQLite.
 
-### 12.3. Flujo de trabajo GitFlow e Integración Continua (GitHub Actions)
+### 12.3. GitFlow Workflow & Continuous Integration (GitHub Actions)
 
-El repositorio utiliza **GitFlow** junto con pipelines automatizados en **GitHub Actions**:
+The repository follows **GitFlow** paired with automated **GitHub Actions** pipelines:
 
-- **Ramas permanentes**: `main` (versión estable evaluable, etiquetada `vX.Y.Z`) y `develop` (integración continua).
-- **Ramas de soporte**: `feature/*`, `bugfix/*`, `release/*`, `hotfix/*`.
+- **Permanent branches**: `main` (stable evaluable release branch, tagged `vX.Y.Z`) and `develop` (continuous integration).
+- **Supporting branches**: `feature/*`, `bugfix/*`, `release/*`, `hotfix/*`.
 - **Workflows (`.github/workflows/`)**:
-  - **`ci.yml` (`CI - Control de Presencia`)**: se ejecuta en `push` (`main`, `develop`, `feature/**`, `bugfix/**`, `release/**`, `hotfix/**`) y `pull_request` hacia `main` y `develop`. Ejecuta:
-    1. **`build-and-test`**: `mvn -B clean verify` sobre los 7 módulos Java 17 y publicación de `surefire-reports`.
-    2. **`architecture-check`**: verificación automática con `git grep` de todas las fronteras hexagonales (`presence-core` puro, `backend/application` sin infraestructura, `backend` sin Swing, frontends sin SQLite ni acceso al backend) e higiene de repositorio (sin binarios ni `.db`).
-  - **`release.yml` (`Release - GitFlow Tag`)**: al publicar un tag `v*.*.*`, ejecuta `mvn -B clean verify` y publica automáticamente la GitHub Release con los `.jar` de todos los módulos y notas generadas.
+  - **`ci.yml` (`CI - Presence Control`)**: triggered on `push` (`main`, `develop`, `feature/**`, `bugfix/**`, `release/**`, `hotfix/**`) and `pull_request` into `main` and `develop`. Runs:
+    1. **`build-and-test`**: `mvn -B clean verify` across all 7 Java 17 modules and publishes `surefire-reports`.
+    2. **`architecture-check`**: automated `git grep` verification of every hexagonal dependency boundary (`presence-core` pure, `backend/application` framework-free, `backend` Swing-free, frontends free of SQLite/backend imports) and repository hygiene (no tracked binaries or `.db` files).
+  - **`release.yml` (`Release - GitFlow Tag`)**: on every `v*.*.*` tag push, runs `mvn -B clean verify` and publishes a GitHub Release attaching all module `.jar` artifacts with generated release notes.
 
 ---
 
-## 13. Límites conocidos
+## 13. Known Limitations
 
-- **Autenticación y roles**: No se ha implementado autenticación JWT ni control de acceso por roles (RBAC); el campo `actor` en las operaciones administrativas se informa de forma declarativa para auditoría. En producción debería acoplarse un adaptador de seguridad OAuth2/OIDC delante de los controladores HTTP.
-- **Concurrencia**: SQLite con `busy_timeout = 5000` cubre correctamente un entorno local o de equipo pequeño, pero bajo alta concurrencia de escritura desde múltiples terminales simultáneos convendría sustituir el adaptador de salida por PostgreSQL implementando exactamente los mismos puertos `application.port.out`.
-- **Reglas laborales avanzadas**: No se modelan bolsas de horas anuales, cómputo de pluses salariales nocturnos/festivos ni rotaciones cíclicas automáticas (p. ej. patrones 6x4) más allá de la asignación por plantilla y excepciones/guardias puntuales por fecha.
-- **Zonas horarias**: El sistema asume una única zona horaria local consistente entre terminales y backend (`LocalDateTime` para la hora oficial del centro de trabajo e `Instant` UTC para la marca auditable `recordedAt`).
+- **Authentication & RBAC**: JWT authentication and role-based access control are not implemented; the `actor` field on administrative actions is supplied declaratively for auditing. In production, an OAuth2/OIDC security adapter would sit in front of the HTTP controllers.
+- **Concurrency**: SQLite with `busy_timeout = 5000` handles local or small-team workloads well, but high-concurrency multi-terminal deployments should swap the driven persistence adapter to PostgreSQL while implementing the exact same `application.port.out` interfaces.
+- **Advanced Labor Rules**: Annual hour banks, night/holiday payroll differentials, and automatic cyclic shift rotations (e.g., 6x4 patterns) are not modeled beyond schedule templates and per-date shift exceptions/guards.
+- **Time Zones**: The system assumes a single consistent local time zone shared between terminals and the backend (`LocalDateTime` for official work-center timestamps and UTC `Instant` for auditable `recordedAt` timestamps).
