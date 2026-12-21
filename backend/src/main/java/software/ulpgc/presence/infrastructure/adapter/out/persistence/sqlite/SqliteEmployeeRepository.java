@@ -44,7 +44,7 @@ public class SqliteEmployeeRepository implements EmployeeRepository {
             ps.executeUpdate();
             return employee;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando empleado en SQLite: " + employee.id(), e);
+            throw new IllegalStateException("Error saving employee in SQLite: " + employee.id(), e);
         }
     }
 
@@ -58,7 +58,7 @@ public class SqliteEmployeeRepository implements EmployeeRepository {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando empleado por id: " + id, e);
+            throw new IllegalStateException("Error querying employee by id: " + id, e);
         }
     }
 
@@ -72,7 +72,7 @@ public class SqliteEmployeeRepository implements EmployeeRepository {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando empleado por código: " + code, e);
+            throw new IllegalStateException("Error querying employee by code: " + code, e);
         }
     }
 
@@ -88,7 +88,7 @@ public class SqliteEmployeeRepository implements EmployeeRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error listando empleados.", e);
+            throw new IllegalStateException("Error listing employees.", e);
         }
     }
 

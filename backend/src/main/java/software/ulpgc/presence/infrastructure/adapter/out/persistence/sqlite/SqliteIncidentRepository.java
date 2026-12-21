@@ -53,7 +53,7 @@ public class SqliteIncidentRepository implements IncidentRepository {
             ps.executeUpdate();
             return incident;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando incidencia: " + incident.id(), e);
+            throw new IllegalStateException("Error saving incident: " + incident.id(), e);
         }
     }
 
@@ -67,7 +67,7 @@ public class SqliteIncidentRepository implements IncidentRepository {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando incidencia: " + id, e);
+            throw new IllegalStateException("Error querying incident: " + id, e);
         }
     }
 
@@ -121,7 +121,7 @@ public class SqliteIncidentRepository implements IncidentRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando incidencias filtradas.", e);
+            throw new IllegalStateException("Error querying filtered incidents.", e);
         }
     }
 
@@ -135,7 +135,7 @@ public class SqliteIncidentRepository implements IncidentRepository {
             ps.setString(3, type.name());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new IllegalStateException("Error limpiando incidencias resueltas automáticamente.", e);
+            throw new IllegalStateException("Error cleaning up automatically resolved incidents.", e);
         }
     }
 

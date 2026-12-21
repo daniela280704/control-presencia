@@ -91,11 +91,11 @@ public class ScheduleController {
 
     private ManageSchedulesUseCase.SaveScheduleCommand toCommand(SaveScheduleRequest body) {
         if (body == null) {
-            throw new InvalidDataException("Faltan los datos del horario.");
+            throw new InvalidDataException("Schedule data is missing.");
         }
         ScheduleType type = HttpRequestParser.parseEnum(body.type(), ScheduleType.class, "type", true);
         if (body.slots() == null || body.slots().isEmpty()) {
-            throw new InvalidDataException("Debes añadir al menos un tramo horario.");
+            throw new InvalidDataException("At least one time slot must be added.");
         }
         List<TimeSlot> slots = body.slots().stream().map(HttpRequestParser::parseTimeSlot).toList();
         return new ManageSchedulesUseCase.SaveScheduleCommand(

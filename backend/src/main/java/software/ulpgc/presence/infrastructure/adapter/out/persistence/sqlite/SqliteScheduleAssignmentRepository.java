@@ -43,7 +43,7 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
             ps.executeUpdate();
             return assignment;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando asignación de horario: " + assignment.id(), e);
+            throw new IllegalStateException("Error saving schedule assignment: " + assignment.id(), e);
         }
     }
 
@@ -61,7 +61,7 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando asignaciones del empleado: " + employeeId, e);
+            throw new IllegalStateException("Error querying assignments for employee: " + employeeId, e);
         }
     }
 
@@ -83,7 +83,7 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando horario activo para empleado " + employeeId, e);
+            throw new IllegalStateException("Error querying active schedule for employee " + employeeId, e);
         }
     }
 
@@ -99,7 +99,7 @@ public class SqliteScheduleAssignmentRepository implements ScheduleAssignmentRep
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error listando asignaciones de horario.", e);
+            throw new IllegalStateException("Error listing schedule assignments.", e);
         }
     }
 

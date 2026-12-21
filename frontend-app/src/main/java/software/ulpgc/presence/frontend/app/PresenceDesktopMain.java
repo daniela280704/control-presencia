@@ -1,21 +1,21 @@
 package software.ulpgc.presence.frontend.app;
 
+import software.ulpgc.presence.frontend.clocking.ClockingFrame;
 import software.ulpgc.presence.frontend.common.adapter.http.HttpPresenceGateway;
 import software.ulpgc.presence.frontend.common.config.FrontendConfig;
 import software.ulpgc.presence.frontend.common.port.PresenceGateway;
 import software.ulpgc.presence.frontend.common.ui.PresenceModuleView;
 import software.ulpgc.presence.frontend.common.ui.UiTheme;
-import software.ulpgc.presence.frontend.consulta.ConsultaFrame;
-import software.ulpgc.presence.frontend.fichaje.FichajeFrame;
-import software.ulpgc.presence.frontend.horarios.HorariosFrame;
+import software.ulpgc.presence.frontend.monitoring.MonitoringFrame;
+import software.ulpgc.presence.frontend.schedules.SchedulesFrame;
 
 import javax.swing.*;
 import java.util.List;
 
 /**
- * Punto de entrada unificado: ensambla en una única ventana los 3 módulos frontend
- * desacoplados (Registro de Asistencia, Consulta e Incidencias, Horarios y Guardias).
- * Cada módulo sigue siendo también ejecutable de forma totalmente independiente.
+ * Unified desktop entry point: assembles the three decoupled frontend modules
+ * (Attendance Clocking, Presence Monitoring, and Schedules & Guards) inside a single window.
+ * Each module remains independently runnable as a standalone application.
  */
 public final class PresenceDesktopMain {
 
@@ -27,11 +27,11 @@ public final class PresenceDesktopMain {
         PresenceGateway gateway = new HttpPresenceGateway(config.apiBaseUrl());
 
         SwingUtilities.invokeLater(() -> {
-            UiTheme.install(UiTheme.ACCENT_FICHAJE);
+            UiTheme.install(UiTheme.ACCENT_CLOCKING);
             List<PresenceModuleView> modules = List.of(
-                    FichajeFrame.createModuleView(gateway),
-                    ConsultaFrame.createModuleView(gateway),
-                    HorariosFrame.createModuleView(gateway)
+                    ClockingFrame.createModuleView(gateway),
+                    MonitoringFrame.createModuleView(gateway),
+                    SchedulesFrame.createModuleView(gateway)
             );
             PresenceDesktopFrame frame = new PresenceDesktopFrame(gateway, modules);
             frame.setVisible(true);

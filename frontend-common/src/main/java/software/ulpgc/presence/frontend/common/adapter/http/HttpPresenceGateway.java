@@ -26,8 +26,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Patrón Adapter (IS2 - Tema 12): implementa el puerto sustituible PresenceGateway
- * traduciendo las llamadas de la interfaz a peticiones HTTP + JSON sobre java.net.http.HttpClient.
+ * Adapter pattern (IS2 - Topic 12): implements the replaceable PresenceGateway port
+ * by translating interface calls into HTTP + JSON requests over java.net.http.HttpClient.
  */
 public class HttpPresenceGateway implements PresenceGateway {
 
@@ -246,7 +246,7 @@ public class HttpPresenceGateway implements PresenceGateway {
             return mapper.readValue(raw, responseType);
         } catch (IOException e) {
             throw new ApiContractException(500, "DESERIALIZATION_ERROR",
-                    "No se pudo interpretar la respuesta del servidor.", path, "");
+                    "Unable to parse the server response.", path, "");
         }
     }
 
@@ -263,7 +263,7 @@ public class HttpPresenceGateway implements PresenceGateway {
                 builder.method(method, HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8));
             } catch (IOException e) {
                 throw new ApiContractException(400, "SERIALIZATION_ERROR",
-                        "No se pudieron preparar los datos para enviarlos al servidor.", path, "");
+                        "Unable to prepare request data for the server.", path, "");
             }
         } else {
             builder.method(method, HttpRequest.BodyPublishers.noBody());
@@ -275,10 +275,10 @@ public class HttpPresenceGateway implements PresenceGateway {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new ApiContractException(0, "REQUEST_INTERRUPTED",
-                    "Se interrumpió la conexión con el servidor.", path, "");
+                    "The connection to the server was interrupted.", path, "");
         } catch (IOException e) {
             throw new ApiContractException(0, "BACKEND_UNREACHABLE",
-                    "No se pudo conectar con el servidor. Comprueba que el backend esté en marcha.",
+                    "Unable to connect to the server. Please verify that the backend is running.",
                     path, "");
         }
 
@@ -297,7 +297,7 @@ public class HttpPresenceGateway implements PresenceGateway {
                     return new ApiContractException(
                             node.path("status").asInt(status),
                             node.path("errorCode").asText("HTTP_ERROR"),
-                            node.path("message").asText("No se pudo procesar la solicitud."),
+                            node.path("message").asText("Unable to process the request."),
                             node.path("path").asText(path),
                             node.path("timestamp").asText("")
                     );
@@ -306,7 +306,7 @@ public class HttpPresenceGateway implements PresenceGateway {
             }
         }
         return new ApiContractException(status, "HTTP_ERROR",
-                body != null && !body.isBlank() ? body : "No se pudo procesar la solicitud.", path, "");
+                body != null && !body.isBlank() ? body : "Unable to process the request.", path, "");
     }
 
     private static void putIfPresent(Map<String, String> query, String key, String value) {

@@ -15,19 +15,19 @@ public record ScheduleAssignment(
 ) {
     public ScheduleAssignment {
         if (id == null || id.isBlank()) {
-            throw new InvalidDataException("El identificador de la asignación es obligatorio.");
+            throw new InvalidDataException("Schedule assignment ID is required.");
         }
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador del empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         if (scheduleId == null || scheduleId.isBlank()) {
-            throw new InvalidDataException("El identificador del horario es obligatorio.");
+            throw new InvalidDataException("Schedule ID is required.");
         }
         if (startDate == null || endDate == null) {
-            throw new InvalidDataException("Las fechas de inicio y fin de asignación son obligatorias.");
+            throw new InvalidDataException("Assignment start and end dates are required.");
         }
         if (endDate.isBefore(startDate)) {
-            throw new DateOutOfPeriodException("La fecha de fin (" + endDate + ") no puede ser anterior a la de inicio (" + startDate + ").");
+            throw new DateOutOfPeriodException("End date (" + endDate + ") cannot be earlier than start date (" + startDate + ").");
         }
         notes = notes == null ? "" : notes.trim();
     }

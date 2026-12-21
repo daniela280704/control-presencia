@@ -20,12 +20,12 @@ final class HttpRequestParser {
 
     static LocalDate parseRequiredDate(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new InvalidDataException("Debes indicar una fecha válida.");
+            throw new InvalidDataException("A valid date must be provided.");
         }
         try {
             return LocalDate.parse(value.trim());
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("La fecha introducida no es válida: " + value + ".");
+            throw new InvalidDataException("Invalid date value: " + value + ".");
         }
     }
 
@@ -47,38 +47,38 @@ final class HttpRequestParser {
             }
             return LocalDateTime.parse(trimmed);
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("La fecha y hora introducidas no son válidas: " + value + ".");
+            throw new InvalidDataException("Invalid date and time value: " + value + ".");
         }
     }
 
     static LocalTime parseRequiredTime(String value, String fieldName) {
         if (value == null || value.isBlank()) {
-            throw new InvalidDataException("Debes indicar la hora de inicio y fin.");
+            throw new InvalidDataException("Start and end times must be provided.");
         }
         try {
             return LocalTime.parse(value.trim());
         } catch (DateTimeParseException e) {
-            throw new InvalidDataException("La hora introducida no es válida: " + value + ".");
+            throw new InvalidDataException("Invalid time value: " + value + ".");
         }
     }
 
     static <E extends Enum<E>> E parseEnum(String value, Class<E> enumClass, String fieldName, boolean required) {
         if (value == null || value.isBlank()) {
             if (required) {
-                throw new InvalidDataException("Falta un dato obligatorio para completar la operación.");
+                throw new InvalidDataException("A required field is missing to complete the operation.");
             }
             return null;
         }
         try {
             return Enum.valueOf(enumClass, value.trim().toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new InvalidDataException("El valor seleccionado no es válido: " + value + ".");
+            throw new InvalidDataException("Invalid selected value: " + value + ".");
         }
     }
 
     static Set<DayOfWeek> parseDays(List<String> rawDays) {
         if (rawDays == null || rawDays.isEmpty()) {
-            throw new InvalidDataException("Debes marcar al menos un día laborable.");
+            throw new InvalidDataException("At least one working day must be selected.");
         }
         Set<DayOfWeek> set = EnumSet.noneOf(DayOfWeek.class);
         for (String day : rawDays) {
@@ -89,7 +89,7 @@ final class HttpRequestParser {
 
     static TimeSlot parseTimeSlot(SaveScheduleRequest.TimeSlotRequest req) {
         if (req == null) {
-            throw new InvalidDataException("El tramo horario no puede estar vacío.");
+            throw new InvalidDataException("Time slot cannot be empty.");
         }
         return new TimeSlot(
                 req.label(),

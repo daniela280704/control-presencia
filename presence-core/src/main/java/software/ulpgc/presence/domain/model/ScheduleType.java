@@ -1,9 +1,9 @@
 package software.ulpgc.presence.domain.model;
 
 public enum ScheduleType {
-    CONTINUOUS("Horario corrido"),
-    SPLIT("Horario partido"),
-    SHIFT_GUARD("Turnos y guardias");
+    CONTINUOUS("Continuous Schedule"),
+    SPLIT("Split Schedule"),
+    SHIFT_GUARD("Shifts & Guards");
 
     private final String displayName;
 

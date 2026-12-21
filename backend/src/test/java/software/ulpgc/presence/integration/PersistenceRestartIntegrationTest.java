@@ -28,44 +28,44 @@ class PersistenceRestartIntegrationTest {
     void backendRestart_preservesSchedulesEmployeesClocksIncidentsAndAuditLog() {
         Path dbFile = tempDir.resolve("test-presence.db");
         Path logDir = tempDir.resolve("events");
-        LocalDate testDay = LocalDate.of(2026, 11, 16); // Lunes
+        LocalDate testDay = LocalDate.of(2026, 11, 16); // Monday
 
-        // 1. Primer arranque del backend (sin seeder para aislar la prueba)
+        // 1. First backend startup (without seeder to isolate the test)
         PresenceBackendApplication firstRun = new PresenceBackendApplication(
                 new AppConfig(0, dbFile, logDir, false)
         );
 
         Employee employee = firstRun.manageEmployeesUseCase().createEmployee(
                 new ManageEmployeesUseCase.CreateEmployeeCommand(
-                        "EMP-PERSIST", "Persona Persistencia", "QA", "OFICINA_CENTRAL", "Tester", "test-suite"
+                        "EMP-PERSIST", "Persistence Person", "QA", "CENTRAL_OFFICE", "Tester", "test-suite"
                 )
         );
         Schedule schedule = firstRun.manageSchedulesUseCase().createSchedule(
                 new ManageSchedulesUseCase.SaveScheduleCommand(
-                        "HOR-PERSIST", "Oficina Prueba Persistencia", "Horario corrido",
-                        ScheduleType.CONTINUOUS, "OFICINA_CENTRAL",
+                        "SCH-PERSIST", "Office Persistence Test", "Continuous shift",
+                        ScheduleType.CONTINUOUS, "CENTRAL_OFFICE",
                         EnumSet.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY),
-                        List.of(new TimeSlot("Jornada", LocalTime.of(8, 0), LocalTime.of(15, 0), false)),
+                        List.of(new TimeSlot("Workday", LocalTime.of(8, 0), LocalTime.of(15, 0), false)),
                         10, "test-suite"
                 )
         );
         firstRun.manageSchedulesUseCase().assignSchedule(
                 new ManageSchedulesUseCase.AssignScheduleCommand(
-                        employee.id(), schedule.id(), testDay.minusDays(5), testDay.plusDays(5), "Asignación QA", "test-suite"
+                        employee.id(), schedule.id(), testDay.minusDays(5), testDay.plusDays(5), "QA assignment", "test-suite"
                 )
         );
 
-        // Fichaje con retraso de 20 min y salida normal
+        // Clock-in with 20 min delay and normal clock-out
         firstRun.registerClockEventUseCase().register(new RegisterClockEventUseCase.RegisterClockCommand(
-                employee.id(), ClockEventType.IN, testDay.atTime(8, 20), ClockOrigin.KIOSK, "Entrada con retraso"
+                employee.id(), ClockEventType.IN, testDay.atTime(8, 20), ClockOrigin.KIOSK, "Late arrival clock-in"
         ));
         firstRun.registerClockEventUseCase().register(new RegisterClockEventUseCase.RegisterClockCommand(
-                employee.id(), ClockEventType.OUT, testDay.atTime(15, 0), ClockOrigin.KIOSK, "Salida normal"
+                employee.id(), ClockEventType.OUT, testDay.atTime(15, 0), ClockOrigin.KIOSK, "Normal clock-out"
         ));
 
         firstRun.stop();
 
-        // 2. Segundo arranque limpio del backend apuntando a la misma base de datos SQLite
+        // 2. Second clean backend startup pointing to the same SQLite database
         PresenceBackendApplication restartedRun = new PresenceBackendApplication(
                 new AppConfig(0, dbFile, logDir, false)
         );
@@ -82,16 +82,16 @@ class PersistenceRestartIntegrationTest {
             assertEquals(2, reloadedSummary.clockEvents().size());
             assertEquals(1, reloadedSummary.incidents().size());
 
-            // Comprobar también el log append-only diario (data/events/2026/20261116.log)
+            // Also check the daily append-only log (data/events/2026/20261116.log)
             Path expectedLogFile = logDir.resolve("2026").resolve("20261116.log");
-            assertTrue(Files.exists(expectedLogFile), "Debe existir el fichero diario append-only de fichajes");
+            assertTrue(Files.exists(expectedLogFile), "Daily append-only clock event log file must exist");
             List<String> lines = Files.readAllLines(expectedLogFile);
             assertEquals(2, lines.size());
 
-            // Comprobar trazabilidad en audit_log tras reinicio
+            // Verify traceability in audit_log after restart
             assertTrue(restartedRun.queryAuditLogUseCase().getRecentEntries(20).size() >= 5);
         } catch (Exception e) {
-            fail("Error verificando persistencia tras reinicio: " + e.getMessage(), e);
+            fail("Error verifying persistence after restart: " + e.getMessage(), e);
         } finally {
             restartedRun.stop();
         }

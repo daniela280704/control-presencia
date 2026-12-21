@@ -50,10 +50,10 @@ public class QueryAttendanceService implements QueryAttendanceUseCase {
     @Override
     public DailyAttendanceSummary getDailySummary(String employeeId, LocalDate date, LocalDateTime evaluationNow) {
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador de empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         if (date == null) {
-            throw new InvalidDataException("La fecha de consulta es obligatoria.");
+            throw new InvalidDataException("Query date is required.");
         }
         Employee employee = employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new EmployeeNotFoundException(employeeId));
@@ -101,7 +101,7 @@ public class QueryAttendanceService implements QueryAttendanceUseCase {
     public List<ClockEvent> getClockEvents(String employeeId, LocalDate startDate, LocalDate endDate) {
         validatePeriod(startDate, endDate);
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador de empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         employeeRepository.findById(employeeId)
                 .orElseThrow(() -> new EmployeeNotFoundException(employeeId));
@@ -197,14 +197,14 @@ public class QueryAttendanceService implements QueryAttendanceUseCase {
 
     private void validatePeriod(LocalDate startDate, LocalDate endDate) {
         if (startDate == null || endDate == null) {
-            throw new InvalidDataException("Las fechas de inicio y fin del periodo son obligatorias.");
+            throw new InvalidDataException("Period start and end dates are required.");
         }
         if (endDate.isBefore(startDate)) {
             throw new DateOutOfPeriodException(
-                    "Rango de fechas inválido: la fecha de fin (" + endDate + ") es anterior a la de inicio (" + startDate + ").");
+                    "Invalid date range: end date (" + endDate + ") is before start date (" + startDate + ").");
         }
         if (ChronoUnit.DAYS.between(startDate, endDate) > MAX_PERIOD_DAYS) {
-            throw new DateOutOfPeriodException("El periodo máximo consultable es de " + MAX_PERIOD_DAYS + " días.");
+            throw new DateOutOfPeriodException("The maximum queryable period is " + MAX_PERIOD_DAYS + " days.");
         }
     }
 

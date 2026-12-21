@@ -15,14 +15,14 @@ public record TimeSlot(
 ) {
     public TimeSlot {
         if (label == null || label.isBlank()) {
-            throw new InvalidDataException("La etiqueta del tramo horario es obligatoria.");
+            throw new InvalidDataException("Time slot label is required.");
         }
         if (startTime == null || endTime == null) {
-            throw new InvalidDataException("La hora de inicio y fin del tramo son obligatorias.");
+            throw new InvalidDataException("Time slot start and end times are required.");
         }
         if (!crossesMidnight && !endTime.isAfter(startTime)) {
             throw new InvalidDataException(
-                    "En un tramo del mismo día, la hora de fin (" + endTime + ") debe ser posterior a la de inicio (" + startTime + ").");
+                    "For a same-day time slot, end time (" + endTime + ") must be after start time (" + startTime + ").");
         }
     }
 

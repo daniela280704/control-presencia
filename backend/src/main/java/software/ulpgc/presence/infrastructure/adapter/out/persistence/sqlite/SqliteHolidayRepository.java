@@ -37,7 +37,7 @@ public class SqliteHolidayRepository implements HolidayRepository {
             ps.executeUpdate();
             return holiday;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error guardando festivo: " + holiday.date(), e);
+            throw new IllegalStateException("Error saving holiday: " + holiday.date(), e);
         }
     }
 
@@ -57,7 +57,7 @@ public class SqliteHolidayRepository implements HolidayRepository {
                 return rs.next() ? Optional.of(map(rs)) : Optional.empty();
             }
         } catch (SQLException e) {
-            throw new IllegalStateException("Error consultando festivo para fecha: " + date, e);
+            throw new IllegalStateException("Error querying holiday for date: " + date, e);
         }
     }
 
@@ -73,7 +73,7 @@ public class SqliteHolidayRepository implements HolidayRepository {
             }
             return list;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error listando festivos.", e);
+            throw new IllegalStateException("Error listing holidays.", e);
         }
     }
 
@@ -85,7 +85,7 @@ public class SqliteHolidayRepository implements HolidayRepository {
             ps.setString(1, id);
             return ps.executeUpdate() > 0;
         } catch (SQLException e) {
-            throw new IllegalStateException("Error eliminando festivo: " + id, e);
+            throw new IllegalStateException("Error deleting holiday: " + id, e);
         }
     }
 

@@ -28,7 +28,7 @@ public class ScheduleRuleRegistry {
     public ScheduleEvaluationRule ruleFor(ScheduleType type) {
         ScheduleEvaluationRule rule = rules.get(type);
         if (rule == null) {
-            throw new InvalidDataException("No existe una regla de cálculo registrada para el tipo de horario: " + type);
+            throw new InvalidDataException("No evaluation rule registered for schedule type: " + type);
         }
         return rule;
     }

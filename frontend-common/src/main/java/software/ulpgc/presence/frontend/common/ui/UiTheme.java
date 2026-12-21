@@ -23,9 +23,9 @@ public final class UiTheme {
 
     public static final Color PRIMARY = new Color(0x4338CA);
     public static final Color PRIMARY_DARK = new Color(0x3730A3);
-    public static final Color ACCENT_FICHAJE = PRIMARY;
-    public static final Color ACCENT_CONSULTA = PRIMARY;
-    public static final Color ACCENT_HORARIOS = PRIMARY;
+    public static final Color ACCENT_CLOCKING = PRIMARY;
+    public static final Color ACCENT_MONITORING = PRIMARY;
+    public static final Color ACCENT_SCHEDULES = PRIMARY;
 
     public static final Color SUCCESS = new Color(0x15803D);
     public static final Color SUCCESS_BG = new Color(0xDCFCE7);
@@ -110,7 +110,7 @@ public final class UiTheme {
     }
 
     public static JPanel createKpiCard(String label, JLabel valueLabel, String hint, Color valueColor) {
-        Color stripe = valueColor != null ? valueColor : ACCENT_CONSULTA;
+        Color stripe = valueColor != null ? valueColor : ACCENT_MONITORING;
         RoundedCardPanel card = new RoundedCardPanel(14, SURFACE, BORDER, stripe);
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
         card.setBorder(new EmptyBorder(14, 18, 14, 14));
@@ -249,10 +249,10 @@ public final class UiTheme {
     }
 
     /**
-     * Envuelve una JTable a su altura completa (sin scroll vertical interno), mostrando una barra
-     * de desplazamiento horizontal sincronizada en la parte superior (y también abajo) cuando la
-     * tabla supera el ancho visible, soportando Shift+rueda para desplazarse en horizontal y
-     * reenviando la rueda vertical al scroll general de la página.
+     * Wraps a JTable at its full height (without an internal vertical scrollbar), showing a
+     * synchronized horizontal scrollbar at the top (as well as the bottom) whenever the table
+     * exceeds the visible width, supporting Shift+wheel for horizontal scrolling and forwarding
+     * vertical wheel events to the outer page scroll pane.
      */
     public static JComponent wrapTableFullHeight(JTable table) {
         JScrollPane scroll = new JScrollPane(
@@ -346,7 +346,7 @@ public final class UiTheme {
     }
 
     /**
-     * Activa sincronización automática silenciosa al volver el foco a la ventana y cada pocos segundos.
+     * Enables silent automatic synchronization whenever the window regains focus and at a fixed interval.
      */
     public static Timer attachAutoSync(JFrame frame, Runnable silentSync, int intervalMs) {
         long[] lastTriggerMs = {0L};
@@ -384,7 +384,7 @@ public final class UiTheme {
     }
 
     /**
-     * Tarjeta moderna con esquinas redondeadas, sombra inferior muy sutil y banda lateral opcional.
+     * Modern card panel with rounded corners, subtle bottom shadow, and an optional left accent stripe.
      */
     public static class RoundedCardPanel extends JPanel {
         private final int radius;
@@ -411,15 +411,15 @@ public final class UiTheme {
             int w = getWidth();
             int h = getHeight();
 
-            // Sombra inferior muy sutil
+            // Subtle bottom shadow
             g2.setColor(new Color(15, 23, 42, 12));
             g2.fillRoundRect(1, 3, w - 2, h - 3, radius, radius);
 
-            // Fondo de la tarjeta
+            // Card background
             g2.setColor(fillColor);
             g2.fillRoundRect(0, 0, w - 1, h - 3, radius, radius);
 
-            // Banda lateral de acento en tarjetas KPI
+            // Left accent stripe for KPI cards
             if (accentStripe != null) {
                 Shape oldClip = g2.getClip();
                 g2.setClip(new java.awt.geom.RoundRectangle2D.Float(0, 0, w - 1, h - 3, radius, radius));
@@ -428,7 +428,7 @@ public final class UiTheme {
                 g2.setClip(oldClip);
             }
 
-            // Borde hairline nítido
+            // Crisp hairline border
             g2.setColor(strokeColor);
             g2.setStroke(new BasicStroke(1f));
             g2.drawRoundRect(0, 0, w - 1, h - 3, radius, radius);
@@ -438,7 +438,7 @@ public final class UiTheme {
     }
 
     /**
-     * Contenedor Scrollable que ajusta su ancho al viewport para evitar scroll horizontal en formularios.
+     * Scrollable container that tracks the viewport width to avoid horizontal scrolling in forms.
      */
     private static final class ViewportWidthPanel extends JPanel implements Scrollable {
 

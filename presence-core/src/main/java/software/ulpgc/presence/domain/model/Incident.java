@@ -20,16 +20,16 @@ public record Incident(
 ) {
     public Incident {
         if (id == null || id.isBlank()) {
-            throw new InvalidDataException("El identificador de la incidencia es obligatorio.");
+            throw new InvalidDataException("Incident ID is required.");
         }
         if (employeeId == null || employeeId.isBlank()) {
-            throw new InvalidDataException("El identificador del empleado es obligatorio.");
+            throw new InvalidDataException("Employee ID is required.");
         }
         if (date == null) {
-            throw new InvalidDataException("La fecha de la incidencia es obligatoria.");
+            throw new InvalidDataException("Incident date is required.");
         }
         if (type == null) {
-            throw new InvalidDataException("El tipo de incidencia es obligatorio.");
+            throw new InvalidDataException("Incident type is required.");
         }
         if (status == null) {
             status = IncidentStatus.OPEN;
@@ -44,7 +44,7 @@ public record Incident(
 
     public Incident justify(String reason, String actor, Instant now) {
         if (reason == null || reason.isBlank()) {
-            throw new InvalidDataException("El motivo de justificación es obligatorio.");
+            throw new InvalidDataException("Justification reason is required.");
         }
         String reviewer = (actor == null || actor.isBlank()) ? "supervisor" : actor.trim();
         return new Incident(

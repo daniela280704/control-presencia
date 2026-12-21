@@ -9,14 +9,14 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Regla explícita para turnos rotatorios y guardias de cobertura continua (p. ej. Hospital).
- * Soporta turnos nocturnos que cruzan medianoche (22:00-08:00), guardias de 24h,
- * cobertura en festivos y recomendación automática de descanso post-guardia.
+ * Explicit evaluation rule for rotating shifts and continuous-coverage guards (e.g., Hospital).
+ * Supports overnight shifts crossing midnight (22:00-08:00), 24h guard duties,
+ * holiday coverage, and automatic post-guard compensatory rest recommendations.
  */
 public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
 
     public static final String RULE_NAME = "ShiftGuardScheduleRule";
-    private static final long GUARD_REST_THRESHOLD_MINUTES = 960; // 16 horas
+    private static final long GUARD_REST_THRESHOLD_MINUTES = 960; // 16 hours
 
     @Override
     public ScheduleType supportedType() {
@@ -49,7 +49,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.ABSENCE,
                         activeSlot.label(),
-                        "Ausencia en " + (isGuardDuty ? "guardia" : "turno") + " '" + activeSlot.label()
+                        "Absence on " + (isGuardDuty ? "guard duty" : "shift") + " '" + activeSlot.label()
                                 + "' (" + activeSlot.startTime() + "-" + activeSlot.endTime() + ").",
                         -expectedMinutes
                 ));
@@ -66,7 +66,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                         false,
                         incidents,
                         RULE_NAME,
-                        "Cobertura no iniciada en " + activeSlot.label() + "."
+                        "Coverage not started for " + activeSlot.label() + "."
                 );
             }
             return new RuleEvaluationResult(
@@ -82,7 +82,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                     false,
                     incidents,
                     RULE_NAME,
-                    "Turno/guardia pendiente de inicio."
+                    "Shift/guard duty pending start."
             );
         }
 
@@ -98,7 +98,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.LATE_ARRIVAL,
                     activeSlot.label(),
-                    "Retraso de " + lateMinutes + " min al relevo de '" + activeSlot.label() + "'.",
+                    "Late arrival of " + lateMinutes + " min for handover on '" + activeSlot.label() + "'.",
                     -lateMinutes
             ));
         }
@@ -111,7 +111,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                         context.date(),
                         IncidentType.MISSING_CLOCK_OUT,
                         activeSlot.label(),
-                        "Salida de relevo pendiente tras finalizar '" + activeSlot.label() + "'.",
+                        "Pending handover clock-out after end of '" + activeSlot.label() + "'.",
                         0
                 ));
                 return new RuleEvaluationResult(
@@ -127,7 +127,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                         false,
                         incidents,
                         RULE_NAME,
-                        "Relevo de salida pendiente en " + activeSlot.label() + "."
+                        "Pending handover clock-out for " + activeSlot.label() + "."
                 );
             }
             PresenceStatus activeStatus = isGuardDuty
@@ -147,8 +147,8 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                     incidents,
                     RULE_NAME,
                     isGuardDuty
-                            ? "Empleado actualmente en guardia activa (" + activeSlot.label() + ")."
-                            : "Empleado en turno activo (" + activeSlot.label() + ")."
+                            ? "Employee currently on active guard duty (" + activeSlot.label() + ")."
+                            : "Employee currently on active shift (" + activeSlot.label() + ")."
             );
         }
 
@@ -160,7 +160,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.EARLY_DEPARTURE,
                     activeSlot.label(),
-                    "Salida anticipada de " + earlyDepartureMinutes + " min antes del relevo en '" + activeSlot.label() + "'.",
+                    "Early departure of " + earlyDepartureMinutes + " min before handover on '" + activeSlot.label() + "'.",
                     -earlyDepartureMinutes
             ));
         }
@@ -172,7 +172,7 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
                     context.date(),
                     IncidentType.OVERTIME,
                     activeSlot.label(),
-                    "Prolongación de " + overtime + " min en '" + activeSlot.label() + "'.",
+                    "Overtime extension of " + overtime + " min on '" + activeSlot.label() + "'.",
                     overtime
             ));
         }
@@ -191,12 +191,12 @@ public class ShiftGuardScheduleRule implements ScheduleEvaluationRule {
             status = PresenceStatus.COMPLETED;
         }
 
-        StringBuilder note = new StringBuilder("Cobertura de '").append(activeSlot.label()).append("' evaluada.");
+        StringBuilder note = new StringBuilder("Coverage for '").append(activeSlot.label()).append("' evaluated.");
         if (postGuardRestRecommended) {
-            note.append(" Se recomienda descanso compensatorio post-guardia (saliente).");
+            note.append(" Post-guard compensatory rest is recommended.");
         }
         if (holidayWorked) {
-            note.append(" Cobertura realizada en día festivo.");
+            note.append(" Coverage performed on a public holiday.");
         }
 
         return new RuleEvaluationResult(

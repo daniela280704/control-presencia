@@ -6,12 +6,12 @@
 
     <parent>
         <groupId>software.ulpgc</groupId>
-        <artifactId>control-presencia</artifactId>
+        <artifactId>presence-control</artifactId>
         <version>2.8.4</version>
     </parent>
 
     <artifactId>backend</artifactId>
-    <name>Presence Backend - Arquitectura Hexagonal y API REST</name>
+    <name>Presence Backend - Hexagonal Architecture and REST API</name>
 
     <dependencies>
         <dependency>

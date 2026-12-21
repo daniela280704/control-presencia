@@ -36,7 +36,7 @@ public class ManageIncidentsService implements ManageIncidentsUseCase {
     @Override
     public Incident justifyIncident(String incidentId, String justification, String actor) {
         Incident existing = incidentRepository.findById(incidentId)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna incidencia con identificador: " + incidentId));
+                .orElseThrow(() -> new ResourceNotFoundException("No incident found with ID: " + incidentId));
 
         Incident updated = existing.justify(justification, actor, Instant.now());
         Incident saved = incidentRepository.save(updated);
@@ -47,7 +47,7 @@ public class ManageIncidentsService implements ManageIncidentsUseCase {
                 "JUSTIFY_INCIDENT",
                 "INCIDENT",
                 saved.id(),
-                "Incidencia " + saved.type() + " del " + saved.date() + " justificada: " + saved.justification()
+                "Incident " + saved.type() + " on " + saved.date() + " justified: " + saved.justification()
         );
         return saved;
     }
@@ -55,7 +55,7 @@ public class ManageIncidentsService implements ManageIncidentsUseCase {
     @Override
     public Incident resolveIncident(String incidentId, String note, String actor) {
         Incident existing = incidentRepository.findById(incidentId)
-                .orElseThrow(() -> new ResourceNotFoundException("No existe ninguna incidencia con identificador: " + incidentId));
+                .orElseThrow(() -> new ResourceNotFoundException("No incident found with ID: " + incidentId));
 
         Incident updated = existing.resolve(note, actor, Instant.now());
         Incident saved = incidentRepository.save(updated);
@@ -66,7 +66,7 @@ public class ManageIncidentsService implements ManageIncidentsUseCase {
                 "RESOLVE_INCIDENT",
                 "INCIDENT",
                 saved.id(),
-                "Incidencia " + saved.type() + " marcada como resuelta."
+                "Incident " + saved.type() + " marked as resolved."
         );
         return saved;
     }

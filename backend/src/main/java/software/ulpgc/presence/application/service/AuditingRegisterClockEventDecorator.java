@@ -6,9 +6,9 @@ import software.ulpgc.presence.domain.model.ClockEvent;
 import software.ulpgc.presence.domain.model.DailyAttendanceSummary;
 
 /**
- * Patrón Decorator (IS2 - Patrones estructurales):
- * Envuelve el caso de uso RegisterClockEventUseCase para añadir trazabilidad en el
- * registro de auditoría manteniendo el Principio de Responsabilidad Única (SRP).
+ * Decorator Pattern (Structural Design Patterns):
+ * Wraps the RegisterClockEventUseCase to add audit log traceability
+ * while preserving the Single Responsibility Principle (SRP).
  */
 public class AuditingRegisterClockEventDecorator implements RegisterClockEventUseCase {
 
@@ -35,8 +35,8 @@ public class AuditingRegisterClockEventDecorator implements RegisterClockEventUs
                 "CLOCK_" + saved.type().name(),
                 "CLOCK_EVENT",
                 saved.id(),
-                "Fichaje " + saved.type() + " de " + summary.employeeName()
-                        + " a las " + saved.timestamp() + " desde " + saved.origin()
+                "Clock " + saved.type() + " for " + summary.employeeName()
+                        + " at " + saved.timestamp() + " via " + saved.origin()
         );
         return result;
     }

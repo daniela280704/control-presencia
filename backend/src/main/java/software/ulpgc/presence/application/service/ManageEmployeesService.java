@@ -23,14 +23,14 @@ public class ManageEmployeesService implements ManageEmployeesUseCase {
     @Override
     public Employee createEmployee(CreateEmployeeCommand command) {
         if (command == null) {
-            throw new InvalidDataException("Los datos del empleado son obligatorios.");
+            throw new InvalidDataException("Employee details are required.");
         }
         String code = (command.code() == null || command.code().isBlank())
                 ? "EMP-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase()
                 : command.code().trim().toUpperCase();
 
         if (employeeRepository.findByCode(code).isPresent()) {
-            throw new InvalidDataException("Ya existe un empleado con el código " + code);
+            throw new InvalidDataException("An employee with code " + code + " already exists.");
         }
 
         Employee employee = new Employee(
@@ -49,7 +49,7 @@ public class ManageEmployeesService implements ManageEmployeesUseCase {
                 "CREATE_EMPLOYEE",
                 "EMPLOYEE",
                 saved.id(),
-                "Alta de empleado " + saved.code() + " - " + saved.fullName() + " (" + saved.workCenter() + ")"
+                "Created employee " + saved.code() + " - " + saved.fullName() + " (" + saved.workCenter() + ")"
         );
         return saved;
     }

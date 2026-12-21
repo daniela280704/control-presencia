@@ -20,11 +20,11 @@ public record FrontendConfig(String apiBaseUrl) {
     }
 
     private static String resolveDefaultUrl() {
-        String sysProp = System.getProperty("CONTROL_PRESENCIA_API_URL");
+        String sysProp = System.getProperty("PRESENCE_CONTROL_API_URL");
         if (sysProp != null && !sysProp.isBlank()) {
             return sysProp.trim();
         }
-        String env = System.getenv("CONTROL_PRESENCIA_API_URL");
+        String env = System.getenv("PRESENCE_CONTROL_API_URL");
         if (env != null && !env.isBlank()) {
             return env.trim();
         }
